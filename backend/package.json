@@ -44,9 +44,6 @@
     "@angular-devkit/core": {
       "ajv": "^8.18.0",
       "picomatch": "^4.0.7"
-    },
-    "ajv-keywords": {
-      "ajv": "^8.20.0"
     }
   }
 }

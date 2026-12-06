@@ -97,6 +97,7 @@ cp project.config.example.json project.config.json   # AppID 选「测试号」�
 - 想接 API → [backend/接口文档.md](backend/接口文档.md) 与 [backend/README.md](backend/README.md)
 - 想看数据结构 → [backend/数据库设计.md](backend/数据库设计.md)
 - 想看素材来源 → [致谢.md](致谢.md)
+- 想看「从注册到上线的完整流程」→ [从0到上线-小程序开发实战参考.md](docs/从0到上线-小程序开发实战参考.md)
 
 ## 关于作者
 

@@ -1,0 +1,47 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/category/category",
+    "pages/search/search",
+    "pages/detail/detail",
+    "pages/feihualing/feihualing",
+    "pages/place/place",
+    "pages/mine/mine",
+    "pages/mylist/mylist",
+    "pages/contribute/contribute",
+    "pages/contributions/contributions"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#ece4d5",
+    "navigationBarTitleText": "云寻诗 · 古诗学习",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#ece4d5",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#9c9487",
+    "selectedColor": "#8a3428",
+    "backgroundColor": "#f4efe4",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "今日" },
+      { "pagePath": "pages/category/category", "text": "诗册" },
+      { "pagePath": "pages/search/search", "text": "寻句" },
+      { "pagePath": "pages/mine/mine", "text": "我的" }
+    ]
+  },
+  "usingComponents": {
+    "dynasty-timeline": "/components/dynasty-timeline/index"
+  },
+  "plugins": {
+    "WechatSI": {
+      "version": "0.3.10",
+      "provider": "wx069ba97219f66d99"
+    }
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "style": "v2"
+}

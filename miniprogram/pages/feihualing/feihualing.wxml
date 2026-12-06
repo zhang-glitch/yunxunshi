@@ -1,0 +1,77 @@
+<view class="page fhl {{firstLoading ? 'is-loading' : ''}}">
+  <view class="scroll-head">
+    <image class="scroll-head-img" src="/images/head-fhl.jpg" mode="aspectFill" />
+    <view class="scroll-head-mask"></view>
+    <view class="scroll-head-inner">
+      <view class="scroll-head-title">飞花令</view>
+      <view class="scroll-head-sub">选一个字，接一串诗</view>
+    </view>
+  </view>
+
+  <!-- 令字印章：居中一枚朱印，印章本体就是输入框——点字即可换令，不再另设"自定义"输入框。
+       印章下那行小字 = 令字来源 + 改字提示，紧贴印章、远离下方字牌，不会被读成字牌的说明。
+       「另起一令」放印章右侧：排在字牌末尾会被横向滚出屏幕，等于没有。 -->
+  <view class="ling-stamp-wrap overlap-head">
+    <view class="ling-reshuffle" bindtap="reshuffle">另起一令 ↻</view>
+    <view class="ling-stamp">
+      <input
+        class="ling-input title-serif"
+        value="{{char}}"
+        bindinput="onCharInput"
+        bindconfirm="onCharConfirm"
+        maxlength="1"
+        placeholder="？"
+        placeholder-class="ling-input-ph"
+      />
+    </view>
+    <text class="ling-stamp-tip">{{fromPoem ? '字取自《' + sourceTitle + '》' : '随机起令'}} · 点字可改</text>
+  </view>
+
+  <!-- 候选字牌：吸顶。滚到列表中段随时换令字；印章太高不吸，改字走字牌就够。
+       平时 sticky（贴合过程平滑）；哨兵滚出顶部后切 fixed：sticky 是布局阶段算出来的，
+       列表追加让页面变高时 iOS 会重算一次、整行闪一下；fixed 在合成层，页面怎么变都不动。
+       新令字所在的牌按真实布局算 scroll-left 滚到正中 -->
+  <!-- 哨兵：紧贴字牌行上方，它一滚出顶部 = 字牌行正好贴顶 -->
+  <view class="chars-sentinel"></view>
+  <!-- 占位：字牌行切成 fixed 后补上它原来占的高度，下方内容不蹿 -->
+  <view wx:if="{{stuck}}" class="chars-ph" style="height: {{barH}}px"></view>
+  <view class="chars-wrap {{stuck ? 'stuck' : ''}}">
+    <scroll-view class="chars" scroll-x scroll-with-animation scroll-left="{{scrollLeft}}">
+      <view
+        wx:for="{{chars}}"
+        wx:key="*this"
+        id="chip-{{index}}"
+        class="char-chip {{lastChar === item ? 'active' : ''}}"
+        data-char="{{item}}"
+        bindtap="pickChar"
+      >{{item}}</view>
+    </scroll-view>
+  </view>
+
+  <view wx:if="{{list.length > 0}}" class="result-meta">共 {{total}} 首含「{{lastChar}}」的诗词</view>
+
+  <view wx:for="{{list}}" wx:key="id" wx:for-index="idx" class="plain-row {{list.length - idx > 1 ? 'has-sep' : ''}}" data-id="{{item.id}}" bindtap="goDetail">
+    <view class="between">
+      <text class="i-title title-serif">{{item.title}}</text>
+      <text class="i-type">{{item.type.name}}</text>
+    </view>
+    <view class="i-content title-serif">{{item.hitLine}}{{item.content.length > 1 ? '…' : ''}}</view>
+    <view class="i-meta">{{item.dynasty.name}} · {{item.author.name}}</view>
+  </view>
+
+  <view wx:if="{{firstLoading}}" class="ui-loading ui-loading-full"><view class="ui-ring"></view><text class="ui-loading-txt">找诗中…</text></view>
+  <view wx:elif="{{loading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{list.length > 0 && noMore}}" class="list-end">已加载全部 · 共 {{total}} 首</view>
+  <!-- 取数失败与「这个字没诗」是两回事：前者重试同一个字，后者才换字 -->
+  <view wx:if="{{list.length === 0 && !loading && loadError}}" class="empty">
+    <text>这一令没取到，不是没有诗</text>
+    <text class="hint">网络似乎有点慢，再试一次就好</text>
+    <view class="cta" bindtap="retryFetch">重试</view>
+    <view class="cta" bindtap="reshuffle">另起一令</view>
+  </view>
+  <view wx:elif="{{list.length === 0 && !loading}}" class="empty">
+    <text>没找到，换个字试试</text>
+    <view class="cta" bindtap="reshuffle">另起一令</view>
+  </view>
+</view>
+

@@ -1,0 +1,18 @@
+<view class="tabbar safe-bottom {{hidden ? 'tabbar-hidden' : ''}}">
+  <view
+    wx:for="{{list}}"
+    wx:key="path"
+    class="tab-item"
+    data-path="{{item.path}}"
+    data-index="{{index}}"
+    bindtap="switchTab"
+    hover-class="tab-hover"
+  >
+    <image
+      class="seal"
+      src="{{selected === index ? item.iconOn : item.icon}}"
+      mode="widthFix"
+    />
+    <text class="label {{selected === index ? 'on' : ''}}">{{item.label}}</text>
+  </view>
+</view>

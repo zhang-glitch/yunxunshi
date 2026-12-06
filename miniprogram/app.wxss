@@ -1,0 +1,237 @@
+/* 寻诗 · 古风同源色板（对齐水墨插画 + 篆刻印章）
+   所有颜色取自水墨图实测主色：绢纸 218/207/193、淡墨青灰 179/181/167、
+   朱砂沿用 tabBar 陈年印泥。任何页面不得再用 #fff / 冷蓝灰 / 亮红。 */
+page {
+  --ink: #33302a;        /* 浓墨：标题、诗句（暖黑，非纯黑） */
+  --ink-2: #6b655b;      /* 淡墨：正文、元信息 */
+  --ink-3: #706a61;      /* 极淡墨：提示（原 #9c9487 对比仅 2.4:1，提至 4.6:1） */
+  --paper: #ece4d5;      /* 绢纸底：对齐水墨图主色 218/207/193 */
+  --card: #f5efe3;       /* 诗笺：比纸略亮的暖宣纸，替代近纯白 */
+  --wash: #e2dfd2;       /* 淡墨染卡片：替代原冷蓝灰 #eef0f4 */
+  --wash-ink: #6e7566;   /* 青灰墨：替代原冷蓝 #5b6b84，取自 pubu 179/181/167 */
+  --seal: #8a3428;       /* 陈年朱砂：与 tabBar #782e25 同源，唯一高饱和 */
+  --bamboo: #5c6b5d;     /* 竹青：次级强调 */
+  --line: #d9cfba;       /* 纸纹细线：暖调 */
+  --gold: #a8874f;       /* 陈年金：序号/装饰，降饱和 */
+  --gold-ink: #7d6034;   /* 深金：小字/细描边专用。原 --gold 在诗笺底上对比不足 3:1 */
+  --gold-line: #c9a24a;  /* 金线签条描边：定稿「绢本夜读」方向新增 */
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 28rpx;
+  color: var(--ink);
+  background: var(--paper);
+  box-sizing: border-box;
+}
+
+view, text, input, button, scroll-view { box-sizing: border-box; }
+
+.page { min-height: 100vh; padding: 32rpx 28rpx; }
+
+/* 卷首水墨：二级页面统一头图（与首页 hero 同一视觉语言）
+   五个二级页（诗册/寻句/飞花令/诗中地/我的）共用同一套几何，保证题字高度与内容起点逐像素对齐：
+   - 题字离底 76rpx，给压上来的第一块内容让位
+   - 头图 280rpx：最后 ~50rpx 是「画→纸」的收尾段，渐变到 100% 时完全是纸色，底边不留硬切线
+     （胶囊之间的缝、印章两侧都露着头图，底边若还留着画就会切出一条横线）
+   - 每页紧接头图的第一块加 .overlap-head：负 margin 压进头图 52rpx，自身用「上透下实」的渐变纸色，
+     块顶透出画、块底已经坐在纸上 */
+.scroll-head { position: relative; height: 280rpx; margin: -32rpx -28rpx 0; overflow: hidden; }
+.scroll-head-img { position: absolute; width: 100%; height: 100%; left: 0; top: 0; }
+.scroll-head-mask {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(236,228,213,.32) 0%, rgba(236,228,213,.42) 44%, rgba(236,228,213,.6) 74%, rgba(236,228,213,.86) 90%, var(--paper) 100%);
+}
+.scroll-head-inner { position: absolute; left: 40rpx; bottom: 76rpx; right: 40rpx; }
+.overlap-head { position: relative; z-index: 2; margin-top: -52rpx; }
+.scroll-head-title {
+  font-family: 'PoemXing', 'Songti SC', serif;
+  font-size: 52rpx; color: var(--ink); letter-spacing: 10rpx; line-height: 1.1;
+}
+.scroll-head-sub { font-size: 22rpx; color: var(--ink-2); letter-spacing: 3rpx; margin-top: 12rpx; }
+
+/* 诗笺卡片：0.5px 纸纹描边，弱阴影靠底色层次而非投影。
+   只给「单块内容容器」用（诗笺、资料卡、作者小传、表单卡）；
+   列表条目一律改用下面的 .plain-row，不要一条条框起来。 */
+.card {
+  background: var(--card);
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  padding: 32rpx;
+}
+
+/* 诗词类列表统一「简约纯文字流」：不要卡片包裹（无边框、无圆角、无底色）。
+   但要留一条极淡的界行——只有留白时，长短不一的诗句扫下来找不到「一条在哪结束」。
+   参照图靠左侧朱砂印章分组，我们没有那个锚点，界行就是锚点的替代，不是回到卡片。
+   6 个列表页（诗册 / 飞花令 / 我的列表 / 诗中地 / 搜诗结果 / 我的补充）共用基类。 */
+.plain-row {
+  position: relative;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 26rpx 4rpx 30rpx;   /* 上下留白承担呼吸，界行落在两组留白正中间 */
+  margin-bottom: 0;
+}
+/* 界行：1px 纸纹线，右端渐隐，不把列表切成一条条表格。
+   has-sep 由各页 wx:for 显式给出（只有非末条才带），避开 :last-child / 兄弟选择器的兼容坑。
+   用 1px 而不是 1rpx：真机上 1rpx 只有约 1.5 物理像素，行底边落在半像素时会被摊成两行半透明、
+   几乎看不见（收藏/浏览记录行高固定，每行都撞上，整列线消失）；1px 保证至少占满一个完整像素。 */
+.plain-row.has-sep::after {
+  content: '';
+  position: absolute; left: 4rpx; right: 4rpx; bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line) 0%, var(--line) 68%, rgba(217,207,186,0) 100%);
+  pointer-events: none;
+}
+/* 按压反馈全站统一为「染一层淡墨」，不用 opacity：整行半透明在快速点按时会闪 */
+.plain-row:active { background: var(--wash); }
+
+/* 一条诗的三级层级：诗题是引子、诗句是主体、落款是收尾。
+   全站用两级选择器压过各页私有字号/色值，一处定义 6 页生效。 */
+/* ① 引子：诗题 24rpx 淡墨（退一档，不再和诗句抢），体裁/朝代 21rpx 极淡墨靠右 */
+/* 全站列表行只有一套命名：.i-title（诗题）.i-content（诗句）.i-meta（落款）.i-type（体裁/朝代） */
+.plain-row .i-title {
+  font-size: 24rpx; color: var(--ink-2); letter-spacing: 1rpx;
+}
+.plain-row .i-type {
+  font-size: 21rpx; color: var(--ink-3); letter-spacing: 1rpx;
+}
+/* ② 主体：诗句 32rpx 浓墨宋体，全条唯一的大字，视线第一落点 */
+.plain-row .i-content {
+  font-size: 32rpx; color: var(--ink); line-height: 1.75;
+  letter-spacing: 1rpx; margin-top: 14rpx;
+}
+/* ③ 落款：朝代·作者 22rpx 极淡墨，前缀破折号（参照图「—— 词牌」的落款语言） */
+.plain-row .i-meta {
+  font-size: 22rpx; color: var(--ink-3); letter-spacing: 1rpx; margin-top: 12rpx;
+}
+.plain-row .i-meta::before { content: '—— '; opacity: .72; }
+
+/* 收藏 / 浏览记录没有诗句，诗题就是主体：与全站诗句同为 32rpx 浓墨，
+   一屏扫下来每条都有一个明确的落点，落款与移除都退到它下面一档 */
+.plain-row.row-fav .i-title { font-size: 32rpx; color: var(--ink); }
+.plain-row.row-fav .i-meta { margin-top: 10rpx; }
+/* 诗友补充的正文是主体，落款已有头像作锚点 */
+.plain-row .ugc-text { font-size: 30rpx; color: var(--ink); line-height: 1.8; }
+
+/* 宋体只给诗意：标题与诗句；注释/按钮/数字走系统黑体保证可读 */
+.title-serif { font-family: 'Songti SC', 'STSong', 'SimSun', serif; letter-spacing: 2rpx; }
+
+/* 书法字体：草书入印/单字，行书用于品牌与题头；低版本由 loadFontFace 降级为宋体 */
+.cao { font-family: 'PoemCao', 'Songti SC', 'STSong', serif; }
+.xing { font-family: 'PoemXing', 'Songti SC', 'STSong', serif; }
+
+.muted { color: var(--ink-2); }
+.hint { color: var(--ink-3); font-size: 24rpx; }
+
+.seal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--seal);
+  color: var(--card);   /* 与 mode-tab.active / search-btn 一致：朱砂底配米黄字，不用纯白 */
+  border-radius: 8rpx;
+  padding: 14rpx 28rpx;
+  font-size: 26rpx;
+}
+.seal-btn:active { opacity: .72; }
+
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 8rpx;
+  padding: 14rpx 28rpx;
+  font-size: 26rpx;
+}
+.ghost-btn:active { background: var(--wash); opacity: .8; }
+
+/* 朱砂印章：品牌与收藏凭证，唯一高饱和元素 */
+.seal-stamp {
+  width: 76rpx;
+  height: 76rpx;
+  border: 4rpx solid var(--seal);
+  border-radius: 8rpx;
+  color: var(--seal);
+  font-family: 'PoemCao', 'Songti SC', 'STSong', serif; /* 草书入印，篆刻味 */
+  font-size: 34rpx;
+  line-height: 1.05;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+/* 竖线题头：安静地分隔层级，替代彩色标签（专属名，避开页面同名类） */
+.seal-heading {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  font-family: 'PoemXing', 'Songti SC', 'STSong', serif; /* 行书题头 */
+  font-size: 32rpx;
+  color: var(--ink);
+}
+.seal-heading::before {
+  content: '';
+  width: 6rpx;
+  height: 30rpx;
+  background: var(--seal);
+  border-radius: 3rpx;
+}
+
+.center { display: flex; align-items: center; justify-content: center; }
+.row { display: flex; align-items: center; }
+.between { display: flex; align-items: center; justify-content: space-between; }
+
+/* 全站空态唯一写法：主句 + 可选 .hint 副句，各页不再各自定义字号 */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  padding: 100rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--ink-3);
+}
+.empty .hint { font-size: 22rpx; color: var(--ink-3); opacity: .85; }
+/* 空态的去处：虚线朱砂胶囊，告诉用户下一步去哪，而不是只留一句话 */
+.empty .cta {
+  margin-top: 12rpx; padding: 12rpx 40rpx;
+  border: 1rpx dashed var(--seal); border-radius: 28rpx;
+  font-size: 24rpx; color: var(--seal); letter-spacing: 2rpx;
+}
+.empty .cta:active { background: var(--wash); }
+
+.safe-bottom { padding-bottom: constant(safe-area-inset-bottom); padding-bottom: env(safe-area-inset-bottom); }
+
+/* ===== 全局古风 loading：淡墨细环 + 朱砂弧缓转，替代各页死文字与系统黑框 =====
+   整页/空态用 .ui-loading-full 居中；列表底部追加用 .ui-loading-inline 紧凑横排。
+   文案统一「加载中…」，古风感靠配色与动效，不靠花哨文案。 */
+.ui-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20rpx; }
+.ui-ring {
+  width: 52rpx; height: 52rpx; border-radius: 50%;
+  border: 3rpx solid var(--line); border-top-color: var(--seal);
+  animation: ui-spin .9s linear infinite;
+}
+.ui-loading-txt { font-size: 25rpx; color: var(--ink-3); letter-spacing: 2rpx; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+/* 整页/首屏空态：相对视口正中，脱离文档流——不撑页面高度、不产生滚动条。
+   注意头部有头图时不能用 min-height:68vh（会从头部下方再撑 68vh，导致偏下 + 滚动条）。
+   pointer-events:none 让点击穿透（搜索中仍可改词）；可交互态用 .ui-loading-actionable 覆盖。 */
+.ui-loading-full {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 10; pointer-events: none;
+}
+.ui-loading-full.ui-loading-actionable { pointer-events: auto; }
+/* 结果区居中：加载态给页面根节点加 is-loading，整页转 flex；full loading 回到文档流
+   吃掉头部以下的剩余高度，圆心落在「结果区」正中（搜索框/头图不算在内）。
+   头部高度各页不同也能自动适配；正常内容态不加此类，原 block 排版零影响。
+   未加此类的页面（如诗中地地图页）仍走上面的视口居中。 */
+.page.is-loading { display: flex; flex-direction: column; }
+.page.is-loading .ui-loading-full { position: static; flex: 1 1 auto; min-height: 0; }
+/* 列表底部追加：紧凑横排，不打断正在读的内容 */
+.ui-loading-inline { flex-direction: row; gap: 14rpx; padding: 28rpx 0; }
+.ui-loading-inline .ui-ring { width: 30rpx; height: 30rpx; border-width: 2rpx; }
+.ui-loading-inline .ui-loading-txt { font-size: 24rpx; }

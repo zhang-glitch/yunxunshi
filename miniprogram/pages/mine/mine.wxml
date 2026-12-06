@@ -1,0 +1,95 @@
+<view class="page mine">
+  <view class="scroll-head">
+    <image class="scroll-head-img" src="/images/head-mine.jpg" mode="aspectFill" />
+    <view class="scroll-head-mask"></view>
+    <view class="scroll-head-inner">
+      <view class="scroll-head-title">我的诗笺</view>
+      <!-- 品牌句「寻一句千年意境」从页脚挪到头图副标题右端：页脚那行离 tabBar 太近，真机常被半遮 -->
+      <view class="scroll-head-sub mine-sub"><text>每一首读过、藏过的诗，都在这里</text><text class="mine-slogan">寻一句千年意境</text></view>
+    </view>
+  </view>
+
+  <!-- 身份卡：署名是用户唯一身份，放在这里可点改；不再与头图标题重复。
+       整张卡压进头图底部、「上透下实」渐变纸色，画从卡顶透出（见 app.wxss .overlap-head） -->
+  <view class="profile card overlap-head">
+    <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" aria-label="设置微信头像">
+      <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="avatar cao">诗</view>
+    </button>
+    <view class="profile-info">
+      <!-- 署名与「修改」拆开：长署名只截断名字，入口始终可见可点 -->
+      <view class="p-line" bindtap="editNickName">
+        <text class="p-name">{{ugcNickName}}</text>
+        <text class="p-edit">修改 ›</text>
+      </view>
+      <view class="p-desc">点头像用微信头像 · 署名可一键带出微信昵称</view>
+    </view>
+  </view>
+
+  <!-- 朝代足迹：紧跟身份卡，作为「我这个人」的阅读画像；按 poemId 去重后铺在时间轴上。
+       只读展示，不可筛选，也不把下面的入口列表往下推太远。 -->
+  <view class="footprint card">
+    <dynasty-timeline footprint="{{true}}" items="{{footprintNodes}}" title="朝代足迹" subtitle="{{footprintSub}}" />
+  </view>
+
+  <!-- 五类「我的」数据分两组：「读过的诗」与「写过的补充」各一张卡，
+       两组语义不同，混在一张五行列表里像设置项 -->
+  <view class="entry-list card">
+    <view class="entry-row" bindtap="goFavorites">
+      <view class="entry-name">收藏的诗词</view>
+      <view class="entry-right"><text class="entry-num">{{favPoemCount}}</text><text class="entry-arrow">›</text></view>
+    </view>
+    <view class="entry-row" bindtap="goHistory">
+      <view class="entry-name">浏览记录</view>
+      <view class="entry-right"><text class="entry-num">{{viewCount}}</text><text class="entry-arrow">›</text></view>
+    </view>
+  </view>
+
+  <view class="entry-list card">
+    <view class="entry-row" bindtap="goMyContributions">
+      <view class="entry-name">我的补充</view>
+      <view class="entry-right"><text class="entry-num">{{myContribCount}}</text><text class="entry-arrow">›</text></view>
+    </view>
+    <view class="entry-row" bindtap="goMyFavContributions">
+      <view class="entry-name">收藏的补充</view>
+      <view class="entry-right"><text class="entry-num">{{myFavCount}}</text><text class="entry-arrow">›</text></view>
+    </view>
+    <view class="entry-row" bindtap="goMyLikedContributions">
+      <view class="entry-name">我点赞的补充</view>
+      <view class="entry-right"><text class="entry-num">{{myLikedCount}}</text><text class="entry-arrow">›</text></view>
+    </view>
+  </view>
+
+  <!-- 服务状态只在异常时出现：正常时说「服务正常」是给用户添噪音 -->
+  <view wx:if="{{serviceOk === false}}" class="service-status off">○ 服务暂不可用，请检查网络</view>
+
+  <!-- 头像压缩用的隐藏画布：必须挂在页面上且不能 display:none，否则部分机型 draw 不出内容 -->
+  <canvas canvas-id="avatarCompress" class="avatar-compress-canvas" />
+
+  <!-- 署名编辑弹层：微信 input type=nickname 会让键盘上方出现「使用微信昵称」一键填充，
+       这是微信唯一允许拿到微信名的通道（code2Session 不返回昵称）。showModal 的
+       可编辑输入框无法指定 type=nickname，所以必须自定义这层。 -->
+  <view wx:if="{{nickModal}}" class="nick-mask" catchtouchmove="noop" bindtap="closeNickModal">
+    <view class="nick-dialog" catchtap="noop">
+      <view class="nick-title">设置署名</view>
+      <view class="nick-sub">用于你补充的内容展示</view>
+      <input
+        class="nick-input"
+        type="nickname"
+        value="{{nickDraft}}"
+        placeholder="点击后用微信昵称，也可自己填"
+        maxlength="12"
+        bindinput="onNickInput"
+        bindconfirm="saveNickName"
+        confirm-type="done"
+        focus="{{nickFocus}}"
+      />
+      <view class="nick-hint">{{nickError || '2~12 个字'}}</view>
+      <view class="nick-actions">
+        <button class="nick-btn ghost" bindtap="closeNickModal">取消</button>
+        <button class="nick-btn solid" bindtap="saveNickName">保存</button>
+      </view>
+    </view>
+  </view>
+</view>
+

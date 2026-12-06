@@ -1,0 +1,195 @@
+.category { padding-bottom: 140rpx; padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
+/* 吸顶区（签条行 + 时间轴）：滚列表时始终在。
+   整块用负 margin 压进头图 52rpx；padding 区不铺底（background-clip: content-box）让画透出来，
+   头图滚出后由 JS 加 .stuck 切成整块纸色 + 底部淡影，遮住下方滚过的列表 */
+/* 哨兵：与 .top-bar 同样 -52rpx 压进头图，顶边重合；2rpx 高（1rpx 部分机型取整为 0），负 margin 抵消不占布局 */
+.top-bar-sentinel { height: 2rpx; margin: -52rpx 0 50rpx; }
+.top-bar-ph { height: 0; }
+.top-bar {
+  position: sticky; top: 0; z-index: 20;
+  margin-top: -52rpx; padding: 52rpx 0 8rpx;
+  background: var(--paper); background-clip: content-box;
+}
+/* 贴顶后改 fixed（位置与 sticky 时完全重合）：
+   sticky 是布局阶段算出来的，列表追加让页面变高时 iOS 会重算一次、整块闪白；fixed 在合成层不动。
+   左边缘拉到 0 把纸底铺满整屏，再靠 28rpx 左右 padding 把签条行推回原位；
+   若只写 left/right: 28rpx，纸底只剩内容栏宽，两侧各露一条缝，下滚的列表从缝里透出来 */
+.top-bar.stuck {
+  position: fixed; top: 0; left: 0; right: 0; margin-top: 0;
+  padding: 52rpx 28rpx 8rpx;
+  background-clip: border-box; box-shadow: 0 8rpx 20rpx -8rpx rgba(51, 48, 42, .28);
+}
+/* 签条行：一只胶囊容器，纸色上透下实（与寻句搜索框/我的身份卡同一语言）。
+   左：体裁签横向滚（首枚「全部体裁」）；右：诗人签固定，未选虚线「＋ 诗人」，选中实色「杜甫 ×」 */
+.filter-row {
+  display: flex; align-items: center; gap: 8rpx;
+  min-height: 68rpx; margin-bottom: 14rpx;
+  padding: 8rpx 10rpx 8rpx 14rpx;
+  background: linear-gradient(180deg, rgba(245,239,227,.78) 0%, var(--card) 100%);
+  border: 1rpx solid var(--line); border-radius: 999rpx;
+}
+.type-chips { flex: 1; min-width: 0; white-space: nowrap; }
+.type-chips::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.fchip {
+  display: inline-flex; align-items: center;
+  margin-right: 8rpx; padding: 8rpx 22rpx;
+  border-radius: 999rpx; font-size: 24rpx; line-height: 34rpx;
+  color: var(--ink-2); background: transparent;
+}
+.fchip:active { background: var(--wash); }
+.fchip.on { background: var(--seal); color: var(--card); }
+.author-chip {
+  flex-shrink: 0; margin-right: 0; padding: 6rpx 16rpx 6rpx 22rpx;
+  border: 1rpx dashed var(--gold-line); background: var(--card); color: var(--seal); letter-spacing: 1rpx;
+}
+.author-chip.on { border-style: solid; border-color: var(--seal); background: var(--seal); color: var(--card); }
+.author-chip-name { max-width: 160rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 签上的 ×：透明 ::after 把热区撑到约 56rpx 高，视觉不变 */
+.fchip-x { position: relative; margin-left: 6rpx; padding: 4rpx 8rpx; margin-right: -8rpx; font-size: 32rpx; line-height: 1; opacity: .85; }
+.fchip-x::after { content: ''; position: absolute; left: -10rpx; right: -10rpx; top: -14rpx; bottom: -14rpx; }
+.fchip-x:active { opacity: 1; }
+/* 朝代时间轴：总览态在网格上方，列表态在结果头之上；在吸顶区里，下边距收一档 */
+.timeline-wrap { margin-bottom: 12rpx; }
+
+/* 朝代分布网格：两列，名+纪年+真实收录量+占比墨条 */
+.dynasty-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.dynasty-card {
+  width: calc(50% - 8rpx); min-height: 200rpx;
+  background: var(--card); border: 1rpx solid var(--line); border-radius: 16rpx;
+  padding: 26rpx 24rpx 22rpx;
+}
+.dynasty-card:active { background: var(--wash); }
+.dyn-name { font-size: 40rpx; color: var(--ink); letter-spacing: 4rpx; }
+.dyn-years { font-size: 20rpx; color: var(--ink-3); margin-top: 4rpx; }
+.dyn-count { font-size: 26rpx; color: var(--seal); margin-top: 18rpx; }
+.dyn-bar { height: 6rpx; background: var(--wash); border-radius: 3rpx; margin-top: 12rpx; overflow: hidden; }
+.dyn-bar-fill { height: 100%; background: var(--gold); border-radius: 3rpx; }
+/* 诗人弹层搜索框 */
+.author-input { flex: 1; height: 72rpx; line-height: 72rpx; font-size: 28rpx; color: var(--ink); }
+.author-ph { color: var(--ink-3); }
+/* 负 margin 扩大点击热区但不撑开搜索行 */
+.author-clear { width: 64rpx; text-align: center; font-size: 36rpx; color: var(--ink-3); margin: -12rpx 0; padding: 12rpx 0; }
+.author-clear:active { color: var(--seal); }
+.author-hint { padding: 20rpx 0; font-size: 24rpx; color: var(--ink-3); }
+/* .author-match 本体定义在下方「诗人列表行」处 */
+.author-match:last-child { border-bottom: none; }
+
+/* 结果头：一行淡墨。条件由吸顶区的签承担，这里只报总数 + 清除 */
+.result-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
+  margin: 4rpx 0 16rpx; min-height: 48rpx;
+}
+.result-count { font-size: 24rpx; color: var(--ink-3); letter-spacing: 1rpx; }
+.back-bar {
+  flex-shrink: 0; padding: 10rpx 20rpx;
+  border: 1rpx solid var(--line); border-radius: 28rpx;
+  font-size: 24rpx; color: var(--ink-2); background: var(--card);
+}
+.back-bar:active { background: var(--wash); color: var(--seal); }
+
+/* 字号 / 墨色 / 行距由全站 .plain-row 的两级选择器统一定义（诗题→诗句→落款）。
+   这里只保留布局与单行省略，长标题/长句不撑高条目。 */
+.i-title {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.i-type { flex-shrink: 0; }
+.i-meta, .i-content {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.loading-more, .list-end { text-align: center; padding: 32rpx; font-size: 26rpx; color: var(--ink-3); }
+
+
+/* 自定义底部弹层：替代原生 picker，绢纸卡 + 金线 + 朱砂选中。
+   结构：固定头 / 固定搜索框 / 独立滚动内容 / 固定确定按钮，整体不溢出屏幕。
+   tabBar 在弹层打开时隐藏（custom-tab-bar 的 hidden 字段），否则会盖住底部按钮。 */
+.sheet-mask {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(30, 26, 20, 0.45); z-index: 1000;
+  animation: mask-in .2s ease both;
+}
+@keyframes mask-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  max-height: 76vh; min-height: 400rpx; box-sizing: border-box;
+  background: var(--card); border-top: 1rpx solid var(--gold-line);
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 28rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
+  animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* 诗人弹层必须有确定高度：否则两个 scroll-view 的 flex:1 算不出高度，内容会撑开溢出，
+   表现为「最近用过/全部诗人」标题压在列表上、行与行重叠、底部确定按钮被盖。 */
+.sheet.sheet-author { height: 80vh; max-height: 80vh; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; flex-shrink: 0; }
+.sheet-title { font-size: 32rpx; color: var(--ink); letter-spacing: 4rpx; }
+.sheet-close { font-size: 44rpx; line-height: 1; color: var(--ink-3); padding: 8rpx 16rpx; margin: -8rpx -16rpx -8rpx 0; }
+.sheet-close:active { color: var(--seal); }
+
+/* 诗人搜索框固定在内容区之上 */
+.sheet-search { display: flex; align-items: center; flex-shrink: 0; border-bottom: 1rpx solid var(--line); }
+.sheet-search.focused { border-bottom-color: var(--seal); }
+/* 内容区：flex 撑满剩余高度并独立滚动 */
+.sheet-body { flex: 1 1 auto; min-height: 0; height: 44vh; max-height: 56vh; }
+.sheet-matches { padding-bottom: 8rpx; }
+/* 当前选中项：整行文字（姓名 + 朝代篇数）标成朱砂色，不做底色、竖条等装饰 */
+.author-match.current .match-meta { color: var(--seal); }
+
+/* 诗人列表行：姓氏印章 tile + （姓名 朝代 / 存诗 N 首） */
+.author-match {
+  display: flex; align-items: center;
+  padding: 18rpx 12rpx; border-bottom: 1rpx solid var(--line);
+  font-size: 28rpx; color: var(--ink-2);
+}
+.author-match:active { background: var(--wash); }
+/* 姓氏印章：圆角方 tile，按首字取模配四种淡彩，同一诗人永远同色 */
+.match-tile {
+  flex: 0 0 72rpx; width: 72rpx; height: 72rpx; margin-right: 20rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12rpx; font-family: 'Songti SC', serif; font-size: 36rpx; line-height: 1;
+}
+.match-tile.t0 { background: rgba(138, 52, 40, .08); color: var(--seal); }
+.match-tile.t1 { background: rgba(110, 117, 102, .14); color: var(--wash-ink); }
+.match-tile.t2 { background: rgba(70, 110, 80, .12); color: var(--bamboo); }
+.match-tile.t3 { background: rgba(160, 120, 40, .12); color: var(--gold-ink); }
+.match-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.match-line { display: flex; align-items: baseline; gap: 12rpx; min-width: 0; }
+.match-name { font-size: 30rpx; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match-dyn { flex-shrink: 0; font-size: 22rpx; color: var(--ink-3); letter-spacing: 1rpx; }
+.match-count {
+  align-self: flex-start; padding: 2rpx 14rpx; border-radius: 6rpx;
+  background: var(--wash); font-size: 22rpx; line-height: 30rpx; color: var(--gold-ink); letter-spacing: 1rpx;
+}
+.match-meta { font-size: 22rpx; color: var(--ink-3); }
+/* 当前选中项：姓名与存诗数标成朱砂色，tile 描边呼应，不做底色、竖条等装饰 */
+.author-match.current .match-name,
+.author-match.current .match-count { color: var(--seal); }
+/* 当前诗人只在行右侧标记，姓氏印章不再加内描边（tile 已有底色，叠描边显得脏） */
+.author-match.current .match-count { background: rgba(138, 52, 40, .08); }
+
+/* 诗人弹层顶部的朝代时间轴：固定在搜索框之上，不随列表滚走 */
+.sheet-timeline { flex-shrink: 0; margin: 0 -12rpx 8rpx; }
+
+/* 诗人弹层分区：最近用 / 全部诗人 各自独立滚动，互不牵连。
+   父 .sheet-author 高度确定后，这里两区都要有确定/可分配的 flex 基底，
+   内部 scroll-view 才能算出高度并真正独立滚动。 */
+.picker-section { display: flex; flex-direction: column; min-height: 0; }
+/* 最近用：最多存 6 条，弹层里直接露出 3 条，超出独立滚动 */
+.recent-section { flex: 0 0 auto; }
+/* 全部诗人：占满剩余高度，独立滚动 + 触底加载 */
+.all-section { flex: 1 1 0; min-height: 0; border-top: 1rpx solid var(--line); padding-top: 8rpx; }
+/* 分区标题：朱砂竖线 + 名称 + 右侧注记 */
+.section-title {
+  display: flex; align-items: center; gap: 12rpx;
+  padding: 12rpx 0 8rpx; flex-shrink: 0; min-height: 52rpx;
+}
+.section-bar { width: 6rpx; height: 26rpx; background: var(--seal); border-radius: 3rpx; }
+.section-title text:nth-child(2) { font-size: 26rpx; color: var(--ink); letter-spacing: 3rpx; }
+/* 最近用固定露出约 3 行（每行约 108rpx：72 tile + 上下 18 padding + 线），超出在自身区内滚动；全部诗人独立滚动 */
+/* 高度由 JS 按条数算（1~3 行 × 108rpx），这里只给兜底 */
+.recent-list { height: 324rpx; }
+.all-scroll { flex: 1 1 0; min-height: 0; height: 0; }
+.all-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.scroll-hint { text-align: center; padding: 20rpx 0; font-size: 22rpx; color: var(--ink-3); }

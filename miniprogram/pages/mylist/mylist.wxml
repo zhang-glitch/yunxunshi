@@ -1,0 +1,35 @@
+<view class="page mylist {{(loading || loadError) && list.length === 0 ? 'is-loading' : ''}}">
+  <!-- 顶部只留一行淡墨元信息：左「共 n 首」、右「清空记录」或「长按可移除」 -->
+  <view class="list-head">
+    <text wx:if="{{total > 0}}" class="list-count">共 {{total}} 首</text>
+    <text wx:if="{{mode === 'history' && total > 0}}" class="clear-row" catchtap="clearHistory">清空记录</text>
+    <text wx:elif="{{total > 0}}" class="clear-row static">长按可移除</text>
+  </view>
+
+  <view wx:if="{{!initializing && list.length === 0 && !loading}}" class="empty">
+    <text>{{mode === 'history' ? '还没有浏览记录' : '还没有收藏'}}</text>
+    <text class="hint">{{mode === 'history' ? '读过的诗会自动记在这里' : '在诗词详情点「收藏」即可加入'}}</text>
+    <view class="cta" bindtap="goDiscover">{{mode === 'history' ? '去读今日一诗' : '去寻一句'}}</view>
+  </view>
+
+  <!-- 移除收进长按：50 行常驻 50 个「移除」会让右侧整列都是灰字；行右只留时间 -->
+  <view wx:for="{{list}}" wx:key="poemId" wx:for-index="idx" class="plain-row row-fav {{list.length - idx > 1 ? 'has-sep' : ''}}" data-id="{{item.poemId}}" bindlongpress="onRowLongPress">
+    <view class="between">
+      <view class="i-main" data-id="{{item.poemId}}" bindtap="goDetail">
+        <view class="i-title title-serif">{{item.poemTitle}}</view>
+        <view class="i-meta">{{item.dynasty}} · {{item.authorName}}</view>
+      </view>
+      <!-- 浏览记录的看完时间：淡墨小字，不抢诗题 -->
+      <text wx:if="{{mode === 'history' && item.time}}" class="i-time">{{item.time}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{(loading || initializing) && list.length === 0}}" class="ui-loading ui-loading-full"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{loadError && list.length === 0}}" class="ui-loading ui-loading-full ui-loading-actionable" bindtap="retry">
+    <text class="ui-loading-txt">{{loadError}}</text><text class="ui-loading-txt retry-hint">点击重试</text>
+  </view>
+  <view wx:elif="{{loading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{loadError}}" class="list-end err" bindtap="retry">{{loadError}} · 点击重试</view>
+  <view wx:elif="{{noMore && list.length > 0}}" class="list-end">已加载全部 · 共 {{total}} 首</view>
+</view>
+

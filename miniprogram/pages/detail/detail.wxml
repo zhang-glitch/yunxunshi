@@ -1,0 +1,171 @@
+<view class="page detail {{loading || error ? 'is-loading' : ''}}">
+  <view wx:if="{{loading}}" class="ui-loading ui-loading-full">
+    <view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text>
+  </view>
+  <view wx:elif="{{error}}" class="ui-loading ui-loading-full ui-loading-actionable">
+    <text class="ui-loading-txt">{{error}}</text>
+    <view class="seal-btn" bindtap="loadPoem" style="margin-top:20rpx">重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 意境插画 -->
+    <view class="scene">
+      <image class="scene-img" src="{{sceneImage}}" mode="aspectFill" />
+      <view class="scene-mask"></view>
+    </view>
+
+    <view class="card poem">
+      <!-- 诗笺第一行直接是诗题。体裁并进署名当题跋，注音已迁到底部操作栏，
+           顶部不再留任何字段栏或眉批带，第一眼就是诗题。 -->
+      <view class="h-body">
+        <!-- 与首页同源：草书「诗词」铺底题字，退到背景层；替代原右下角小印章 -->
+        <image class="h-watermark" src="/images/ci-watermark.png" mode="aspectFit" />
+        <view class="h-title title-serif {{titleClass}}">{{poem.title}}</view>
+        <view class="h-byline">
+          <text class="h-dynasty">{{poem.dynasty.name}}</text>
+          <text class="h-dot">·</text>
+          <text class="h-author" catchtap="goMoreByAuthor">{{poem.author.name}}</text>
+          <block wx:if="{{poem.type && poem.type.name}}">
+            <text class="h-dot">·</text>
+            <text class="h-genre">{{poem.type.name}}</text>
+          </block>
+        </view>
+        <view class="h-lines {{pinyinOn ? 'with-py' : ''}}">
+          <view wx:for="{{plines}}" wx:for-index="li" wx:key="li" class="h-line {{item.dense ? 'dense' : ''}} {{item.tight ? 'tight' : ''}}">
+            <view
+              wx:for="{{item.cells}}" wx:for-item="g" wx:for-index="gi" wx:key="gi"
+              class="h-glyph {{g.han ? '' : 'punct'}}"
+            >
+              <text class="h-py" hidden="{{!pinyinOn}}">{{g.p}}</text>
+              <text class="h-ch title-serif">{{g.c}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <!-- 四个动作已迁到页面底部常驻条（见文末）：往下读译文、赏析、诗友补充时始终够得着。
+           诗笺尾部只留一行轻入口，重新透气。 -->
+      <!-- 读完诗的两条去路，分居左右：一条界行把诗句收住，下面两个入口各自
+           看得清、点得到，不再挤成一串靠左的淡字脚注。 -->
+      <view class="quick-links">
+        <view class="quick-link" bindtap="goMoreByAuthor"><text class="quick-link-txt">他的诗</text><text class="quick-arrow">›</text></view>
+        <view wx:if="{{feiChar}}" class="quick-link" bindtap="goFeihualing"><text class="quick-link-txt">用「{{feiChar}}」字玩飞花令</text><text class="quick-arrow">›</text></view>
+      </view>
+    </view>
+
+    <!-- 资料区 6 个 tab：tags 并入创作背景，不单独成 tab -->
+    <!-- 哨兵：顶边与 tab 栏重合，它一滚出顶部 = tab 栏正好贴顶（机制见 utils/sticky.js）；占位补 fixed 后让出的高度 -->
+    <view class="tabs-sentinel"></view>
+    <view wx:if="{{stuck}}" class="tabs-ph" style="height: {{barH}}px"></view>
+    <view class="tabs-wrap {{stuck ? 'stuck' : ''}}">
+      <scroll-view class="tabs" scroll-x scroll-left="{{tabScrollLeft}}" scroll-with-animation>
+        <view
+          wx:for="{{tabs}}"
+          wx:key="key"
+          class="tab {{activeTab === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="switchTab"
+        >{{item.label}}</view>
+      </scroll-view>
+    </view>
+
+    <view wx:if="{{curBlock}}" class="info-card">
+      <!-- 官方收录：作为正文呈现，与诗友补充分层 -->
+      <view wx:if="{{curBlock.hasOfficial}}" class="official-body">
+        <!-- 折叠态只看 foldNeeded/fold 数据，不再被 measuring 中间态卡住：
+             切 tab / 后台补全时按钮始终与截断文本同步出现，不会截断却没入口。 -->
+        <!-- 只有「展开全文 / 收起」文字触发折叠，正文是阅读内容不误触。
+             data-fold-key 不是事件参数，是 measureFolds 量行宽时认领这一块的身份标记，千万别跟 bindtap 一起删。 -->
+        <view
+          class="fold-body {{activeTab === 'translation' || activeTab === 'appreciation' ? 'fold-note' : ''}} {{foldNeeded[activeTab] && !fold[activeTab] ? 'fold-clamp' : ''}}"
+          data-fold-key="{{activeTab}}"
+        >{{foldNeeded[activeTab] && !fold[activeTab] && foldText[activeTab] ? foldText[activeTab] : curBlock.officialText}}<text wx:if="{{foldNeeded[activeTab] && !fold[activeTab] && foldText[activeTab]}}" class="fold-more" data-key="{{activeTab}}" catchtap="toggleFold">展开全文</text><text wx:if="{{foldNeeded[activeTab] && fold[activeTab] && foldText[activeTab]}}" class="fold-tail-end" data-key="{{activeTab}}" catchtap="toggleFold">收起</text></view>
+        <!-- 官方意象标签：只属于官方背景，诗友补充的标签跟着各自的背景走 -->
+        <view wx:if="{{activeTab === 'intro' && curOfficialTags.length > 0}}" class="tag-row">
+          <text wx:for="{{curOfficialTags}}" wx:key="*this" class="tag">#{{item}}</text>
+        </view>
+      </view>
+
+      <!-- 地图导览：跟在地点正文后，只在诗中地 tab 出现。关联地点（poem.places）与官方地点正文
+           （poem.place）是两个字段，所以放在 official-body 外：没正文时入口也在。 -->
+      <view wx:if="{{activeTab === 'place' && placeLinked}}" class="place-map-link" bindtap="goPlace"><text>地图导览</text><text class="quick-arrow">›</text></view>
+
+      <!-- 诗友补充：作为「页边笔记」分区，与正文用分隔线断开 -->
+      <block wx:if="{{curList.length > 0}}">
+      <view class="ugc-section-head">
+        <view class="ugc-section-line"></view>
+        <text class="ugc-section-title">诗友补充（共 {{curBlock.total}} 条）</text>
+        <view class="ugc-section-line"></view>
+      </view>
+      <view
+        wx:for="{{curList}}"
+        wx:for-item="ugcItem"
+        wx:key="sourceId"
+        class="ugc-item {{!curBlock.hasOfficial && index === 0 ? 'ugc-primary' : ''}}"
+      >
+        <view class="ugc-meta">
+          <text class="ugc-avatar">{{ugcItem.avatarText}}</text>
+          <text class="ugc-author">{{ugcItem.authorName}}</text>
+          <text class="ugc-dot">·</text>
+          <text class="ugc-time">{{ugcItem.timeText}}</text>
+        </view>
+        <view class="fold-body fold-ugc {{ugcNeed[ugcItem.sourceId] && !ugcFold[ugcItem.sourceId] ? 'fold-clamp' : ''}}" data-fold-id="{{ugcItem.sourceId}}">{{ugcNeed[ugcItem.sourceId] && !ugcFold[ugcItem.sourceId] && ugcFoldText[ugcItem.sourceId] ? ugcFoldText[ugcItem.sourceId] : ugcItem.text}}<text wx:if="{{ugcNeed[ugcItem.sourceId] && !ugcFold[ugcItem.sourceId] && ugcFoldText[ugcItem.sourceId]}}" class="fold-more" data-id="{{ugcItem.sourceId}}" catchtap="toggleUgcFold">展开全文</text><text wx:if="{{ugcNeed[ugcItem.sourceId] && ugcFold[ugcItem.sourceId] && ugcFoldText[ugcItem.sourceId]}}" class="fold-tail-end" data-id="{{ugcItem.sourceId}}" catchtap="toggleUgcFold">收起</text></view>
+        <!-- 诗友标签：紧跟在ta自己的背景下面，官方区不显示 -->
+        <view wx:if="{{activeTab === 'intro' && ugcItem.tagTexts.length > 0}}" class="tag-row tag-row-ugc">
+          <text wx:for="{{ugcItem.tagTexts}}" wx:for-item="tagText" wx:key="*this" class="tag tag-ugc">#{{tagText}}</text>
+        </view>
+        <view class="ugc-actions">
+          <view class="ugc-btn {{ugcItem.liked ? 'on' : ''}}" data-id="{{ugcItem.sourceId}}" catchtap="toggleUgcLike"><image class="ugc-btn-ico" src="{{ugcItem.liked ? '/images/ico-like-on.png' : '/images/ico-like.png'}}" /><text>赞 {{ugcItem.likeCount}}</text></view>
+          <view class="ugc-btn {{ugcItem.faved ? 'on' : ''}}" data-id="{{ugcItem.sourceId}}" catchtap="toggleUgcFav"><image class="ugc-btn-ico" src="{{ugcItem.faved ? '/images/ico-star-on.png' : '/images/ico-star.png'}}" /><text>收藏</text></view>
+        </view>
+      </view>
+      </block>
+      <!-- 加载哨兵：观察列表末尾是否进入视口，滚到列表底就加载，而不是等整页触底 -->
+      <view wx:if="{{curList.length > 0 && !curNoMore}}" class="ugc-sentinel"></view>
+      <!-- 滚动加载与全站统一：列表底部横排圆环 +「加载中…」，不用独占一道线的淡字 -->
+      <view wx:if="{{curLoading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+      <view wx:elif="{{curNoMore && curList.length > 0}}" class="list-end">已加载全部</view>
+
+      <!-- 都缺失：引导补充；tags 无独立入口，走创作背景 -->
+      <view wx:if="{{!curBlock.hasOfficial && curList.length === 0 && !curLoading}}" class="empty-slot" data-key="{{activeTab}}" bindtap="goContribute">暂无数据，等你补充</view>
+    </view>
+
+    <!-- 补齐入口从朱砂实底大按钮降为页脚轻链接：读诗是主角，补齐是次要动作，
+         不该用全站最重的视觉招手。空态里的「等你补充」仍按模块跳转，此处走默认译文。 -->
+    <view class="contribute-entry" bindtap="goContribute"><text class="contribute-plus">＋</text><text>补充这首诗的资料</text></view>
+
+    <view class="source">用户补充由诗友整理，仅供参考{{ugcSource === 'local' ? ' · 暂存在本机' : ''}}</view>
+
+    <!-- 底部悬浮操作片：五个格子严格等宽五等分，格间等距淡竖线。
+         顺序按「怎么读这首诗 → 要不要留下 → 把内容带出去」排：
+         朗读/注音是一对阅读开关，挨着最顺手；收藏是留下的决定，居中；
+         复制/分享是外发动作靠右，分享仍最右（右手拇指最顺，也不打破原有肌肉记忆）。
+         注音从诗笺右上角眉批迁进来后，诗笺顶部不再留 56rpx 空带。
+         五格全用 view 渲染视觉，分享另用透明 button 铺满该格当热区——
+         button 不参与布局，五个 view 才能真正等分、字色一致。
+         放在 wx:else 内，整页加载中/出错时不渲染，避免浮在 loading 上。 -->
+    <view class="action-bar">
+      <view class="action {{!ttsSupported ? 'muted' : ''}}" bindtap="toggleSpeak">
+        <image class="action-ico" src="{{speaking ? '/images/ico-stop-on.png' : '/images/ico-read.png'}}" />
+        <text class="action-label {{speaking ? 'on' : ''}}">{{speaking ? '停止' : '朗读'}}</text>
+      </view>
+      <view class="action sep" bindtap="togglePinyin">
+        <image class="action-ico" src="{{pinyinOn ? '/images/ico-pinyin-on.png' : '/images/ico-pinyin.png'}}" />
+        <text class="action-label {{pinyinOn ? 'on' : ''}}">注音</text>
+      </view>
+      <view class="action sep" bindtap="toggleFav">
+        <image class="action-ico" src="{{isFav ? '/images/ico-fav-on.png' : '/images/ico-fav.png'}}" />
+        <text class="action-label {{isFav ? 'on' : ''}}">收藏</text>
+      </view>
+      <view class="action sep" bindtap="copyPoem">
+        <image class="action-ico" src="/images/ico-copy.png" />
+        <text class="action-label">复制</text>
+      </view>
+      <view class="action sep">
+        <image class="action-ico" src="/images/ico-share.png" />
+        <text class="action-label">分享</text>
+        <button class="share-hot" open-type="share"></button>
+      </view>
+    </view>
+  </block>
+</view>
+

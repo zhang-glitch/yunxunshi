@@ -1,0 +1,184 @@
+<view class="page category {{((loadingDict || (!overview && loading)) && list.length === 0) ? 'is-loading' : ''}}">
+  <view class="scroll-head">
+    <image class="scroll-head-img" src="/images/head-category.jpg" mode="aspectFill" />
+    <view class="scroll-head-mask"></view>
+    <view class="scroll-head-inner">
+      <view class="scroll-head-title">诗册</view>
+      <view class="scroll-head-sub">一根轴翻朝代，一行签配体裁与诗人</view>
+    </view>
+  </view>
+
+  <!-- 吸顶区：签条行 + 时间轴。滚列表时始终在，随时能换朝代/体裁/诗人。
+       整块压进头图 52rpx（overlap-head）；头图滚出后加 .stuck 把顶部 52rpx 也铺成纸色，遮住下方滚过的列表 -->
+  <!-- 哨兵：顶边与吸顶区重合，它一滚出顶部 = 吸顶区正好贴顶（机制见 utils/sticky.js） -->
+  <view class="top-bar-sentinel"></view>
+  <!-- 占位：吸顶区切成 fixed 后补上它原来的高度，下方内容不蹿 -->
+  <view wx:if="{{stuck}}" class="top-bar-ph" style="height: {{barH}}px"></view>
+  <view class="top-bar overlap-head {{stuck ? 'stuck' : ''}}">
+    <!-- 签条行：左侧体裁签横向滚，右侧诗人签固定。
+         没有任何签 = 朝代总览；签一落下（朝代/体裁/诗人任一）就切到诗列表，三条件可叠加 -->
+    <view class="filter-row">
+      <scroll-view class="type-chips" scroll-x show-scrollbar="{{false}}">
+        <view class="fchip {{!type ? 'on' : ''}}" data-name="" bindtap="onTypePick">全部体裁</view>
+        <view
+          wx:for="{{types}}"
+          wx:key="*this"
+          class="fchip {{type === item ? 'on' : ''}}"
+          data-name="{{item}}"
+          bindtap="onTypePick"
+        >{{item}}</view>
+      </scroll-view>
+      <view wx:if="{{author}}" class="fchip author-chip on" bindtap="openSheet">
+        <text class="author-chip-name">{{author}}</text>
+        <text class="fchip-x" catchtap="removeAuthor">×</text>
+      </view>
+      <view wx:else class="fchip author-chip add" bindtap="openSheet">＋ 诗人</view>
+    </view>
+
+    <!-- 朝代时间轴：页面脊柱，总览/列表都在。点节点 = 落朝代签；再点当前节点或「全部」= 摘掉 -->
+    <view wx:if="{{!loadingDict && dynastyNodes.length}}" class="timeline-wrap">
+      <dynasty-timeline
+        items="{{dynastyNodes}}"
+        active="{{dynasty}}"
+        title="{{overview ? '朝代' : ''}}"
+        subtitle="{{overview ? '共 ' + dynastyNodes.length + ' 朝 · 按时间排' : ''}}"
+        bindpick="onTimelinePick"
+      />
+    </view>
+  </view>
+
+  <!-- 总览：朝代分布网格，数字来自接口真实收录量 -->
+  <view wx:if="{{overview && !loadingDict}}" class="dynasty-grid">
+    <view
+      wx:for="{{dynastyCards}}"
+      wx:key="name"
+      class="dynasty-card"
+      data-name="{{item.name}}"
+      bindtap="pickDynasty"
+    >
+      <view class="dyn-name title-serif">{{item.name}}</view>
+      <view wx:if="{{item.years}}" class="dyn-years">{{item.years}}</view>
+      <view class="dyn-count">{{item.countText || '翻一翻'}}</view>
+      <view class="dyn-bar"><view class="dyn-bar-fill" style="width:{{item.ratio}}%"></view></view>
+    </view>
+  </view>
+
+  <!-- 结果头：有结果才显示（0 条时不摆「共 0 首」）；条件在吸顶区的签上已经全看得到 -->
+  <view wx:if="{{!overview && !loading && list.length > 0}}" class="result-head">
+    <text class="result-count">共 {{total}} 首</text>
+    <view class="back-bar" bindtap="clearFilters">清除 ✕</view>
+  </view>
+
+  <!-- 诗列表（总览态不渲染） -->
+  <view wx:if="{{!overview}}" class="list">
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      wx:for-index="idx"
+      class="plain-row {{list.length - idx > 1 ? 'has-sep' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="goDetail"
+    >
+      <view class="between">
+        <text class="i-title title-serif">{{item.title}}</text>
+        <text class="i-type">{{item.type.name}}</text>
+      </view>
+      <view class="i-content title-serif">{{item.content[0]}}{{item.content.length > 1 ? '…' : ''}}</view>
+      <view class="i-meta">{{item.dynasty.name}} · {{item.author.name}}</view>
+    </view>
+  </view>
+
+  <!-- 总览态只认 loadingDict；列表态三态照常 -->
+  <view wx:if="{{(loadingDict || (!overview && loading)) && list.length === 0}}" class="ui-loading ui-loading-full"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{!overview && loading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{!overview && list.length > 0 && noMore}}" class="list-end">已加载全部 · 共 {{total}} 首</view>
+  <!-- 空态与加载失败共用全站 .empty：主句 + 淡提示 + 朱砂虚线去处（失败 → 重试，0 条 → 回总览），不再摆报错卡 -->
+  <view wx:if="{{!overview && list.length === 0 && !loading && !loadingDict}}" class="empty">
+    <text>{{error ? '暂时没加载出来' : '暂无数据'}}</text>
+    <text class="hint">{{error ? '网络或服务开小差了' : '这个组合下暂无收录，换个条件试试'}}</text>
+    <view wx:if="{{error}}" class="cta" bindtap="load">重试</view>
+    <view wx:else class="cta" bindtap="clearFilters">回到朝代总览</view>
+  </view>
+
+  <!-- 诗人弹层：单选，点选即生效。内部：朝代轴 + 搜索联想 + 最近用过 + 全部诗人 -->
+  <view wx:if="{{sheetOpen}}" class="sheet-mask" bindtap="closeSheet" catchtouchmove="noop">
+    <view class="sheet sheet-author" catchtap="noop">
+      <view class="sheet-head">
+        <text class="sheet-title title-serif">选一位诗人</text>
+        <text class="sheet-close" catchtap="closeSheet">×</text>
+      </view>
+
+      <view wx:if="{{authorDynasties.length}}" class="sheet-timeline">
+        <dynasty-timeline
+          items="{{authorDynasties}}"
+          active="{{authorDynasty || '全部'}}"
+          bindpick="pickAuthorDynasty"
+        />
+      </view>
+
+      <view class="sheet-search {{authorFocused ? 'focused' : ''}}">
+        <input
+          class="author-input"
+          value="{{authorQuery}}"
+          placeholder="搜诗人名，如 李白 / 苏轼"
+          placeholder-class="author-ph"
+          confirm-type="search"
+          bindinput="onAuthorQueryInput"
+          bindfocus="onAuthorFocus"
+          bindblur="onAuthorBlur"
+          bindconfirm="onAuthorSearchConfirm"
+          maxlength="20"
+        />
+        <view wx:if="{{authorQuery}}" class="author-clear" catchtap="clearAuthorQuery">×</view>
+      </view>
+
+      <!-- 搜索中 / 有结果 / 无结果 -->
+      <scroll-view wx:if="{{authorSearching || (authorQuery && (authorMatches.length || authorSearched))}}" class="sheet-body" scroll-y>
+        <view wx:if="{{authorSearching}}" class="author-hint">查找中…</view>
+        <view wx:elif="{{authorMatches.length}}" class="sheet-matches">
+          <view
+            wx:for="{{authorMatches}}"
+            wx:key="name"
+            class="author-match {{item.active ? 'current' : ''}}"
+            data-name="{{item.name}}"
+            bindtap="toggleSheetItem"
+          ><view class="match-tile t{{item.tone}}">{{item.initial}}</view><view class="match-body"><view class="match-line"><text class="match-name">{{item.name}}</text><text wx:if="{{item.dynasty}}" class="match-dyn">{{item.dynasty}}</text></view><text wx:if="{{item.poemCount}}" class="match-count">存诗 {{item.poemCount}} 首</text><text wx:else class="match-meta">{{item.meta}}</text></view></view>
+        </view>
+        <view wx:else class="author-hint">没找到这位诗人，换个字试试</view>
+      </scroll-view>
+
+      <!-- 默认：最近用过 与 全部诗人 两个独立滚动区 -->
+      <block wx:else>
+        <view wx:if="{{recentAuthors.length}}" class="picker-section recent-section">
+          <view class="section-title"><text class="section-bar"></text><text>最近用过</text></view>
+          <scroll-view class="recent-list" scroll-y style="height: {{recentListH}}rpx">
+            <view
+              wx:for="{{recentAuthors}}"
+              wx:key="name"
+              class="author-match {{item.active ? 'current' : ''}}"
+              data-name="{{item.name}}"
+              bindtap="toggleSheetItem"
+            ><view class="match-tile t{{item.tone}}">{{item.initial}}</view><view class="match-body"><view class="match-line"><text class="match-name">{{item.name}}</text><text wx:if="{{item.dynasty}}" class="match-dyn">{{item.dynasty}}</text></view><text wx:if="{{item.poemCount}}" class="match-count">存诗 {{item.poemCount}} 首</text><text wx:else class="match-meta">{{item.meta}}</text></view></view>
+          </scroll-view>
+        </view>
+
+        <view class="picker-section all-section">
+          <view class="section-title"><text class="section-bar"></text><text>全部诗人</text></view>
+          <scroll-view class="all-scroll" scroll-y show-scrollbar="{{false}}" bindscrolltolower="onSuggestReachBottom" lower-threshold="120">
+            <view wx:if="{{!suggestedAuthors.length}}" class="author-hint">载入中…</view>
+            <view
+              wx:for="{{suggestedAuthors}}"
+              wx:key="name"
+              class="author-match {{item.active ? 'current' : ''}}"
+              data-name="{{item.name}}"
+              bindtap="toggleSheetItem"
+            ><view class="match-tile t{{item.tone}}">{{item.initial}}</view><view class="match-body"><view class="match-line"><text class="match-name">{{item.name}}</text><text wx:if="{{item.dynasty}}" class="match-dyn">{{item.dynasty}}</text></view><text wx:if="{{item.poemCount}}" class="match-count">存诗 {{item.poemCount}} 首</text><text wx:else class="match-meta">{{item.meta}}</text></view></view>
+            <view wx:if="{{suggestLoading}}" class="scroll-hint">加载中…</view>
+            <view wx:elif="{{!suggestHasMore && suggestedAuthors.length}}" class="scroll-hint">已全部显示</view>
+          </scroll-view>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>
+

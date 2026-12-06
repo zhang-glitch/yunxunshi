@@ -1,0 +1,100 @@
+.all-head { padding: 8rpx 4rpx 24rpx; }
+.all-title { font-size: 40rpx; color: var(--ink); letter-spacing: 4rpx; }
+.all-sub { font-size: 24rpx; color: var(--ink-2); margin-top: 8rpx; }
+
+/* tab 改与详情页一致的「文字 + 朱砂下划线」：补充页是阅读型页面，胶囊 tab 控件感太重 */
+/* 吸顶：tabs-wrap 普通 view 负责 sticky/fixed（机制见 utils/sticky.js），scroll-view 只管横滚 */
+.tabs-sentinel { height: 2rpx; margin: 0 0 -2rpx; }
+.tabs-ph { margin-bottom: 24rpx; }
+.tabs-wrap { position: sticky; top: 0; z-index: 15; background: var(--paper); }
+/* 贴顶后改 fixed：左边缘拉到 0 让纸底铺满整屏（否则两侧各空 28rpx 缝），
+   再用 28rpx 左右 padding 把 tab 推回原内容栏位置，与诗册/寻句吸顶区同一做法 */
+.tabs-wrap.stuck { position: fixed; top: 0; left: 0; right: 0; padding: 0 28rpx; box-shadow: 0 8rpx 20rpx -8rpx rgba(51, 48, 42, .28); }
+.tabs { white-space: nowrap; margin-bottom: 24rpx; border-bottom: 1rpx solid var(--line); }
+.tab {
+  display: inline-block; padding: 12rpx 4rpx 16rpx; margin-right: 36rpx; position: relative;
+  font-size: 27rpx; color: var(--ink-3);
+}
+.tab:active { opacity: .6; }
+.tab.active { color: var(--seal); font-weight: 500; }
+.tab.active::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 4rpx; background: var(--seal); border-radius: 4rpx;
+}
+
+.official-card { margin-bottom: 24rpx; border-color: var(--gold); }
+.official-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14rpx; }
+.official-label { font-size: 28rpx; color: var(--ink); }
+.official-badge { font-size: 21rpx; color: var(--gold-ink); border: 1rpx solid var(--gold-ink); border-radius: 6rpx; padding: 2rpx 10rpx; }
+.official-text { font-size: 26rpx; color: var(--ink-2); line-height: 1.8; white-space: pre-wrap; }
+.official-empty { font-size: 26rpx; color: var(--ink-3); line-height: 1.8; }
+.official-empty:active { color: var(--seal); }
+
+.list-meta { font-size: 24rpx; color: var(--ink-3); letter-spacing: 1rpx; margin: 0 4rpx 18rpx; }
+
+/* 列表项不再套卡片：按用户定稿，全项目诗词类列表统一走 .plain-row 纯文字流。
+   上一版「纯文字流会糊成一片、需靠卡片边界分组」的判断已推翻——
+   分组改由 .plain-row 的大留白 + 落款印（每条的锚点）+ 墨色层级承担。 */
+.ugc-meta { display: flex; align-items: center; gap: 10rpx; margin-bottom: 12rpx; }
+/* 落款印：与详情页同参数。44rpx 淡墨染圆 + 宋体首字 + 极淡描边，
+   不再是 30rpx 灰圆占位符——它给每条补充一个「谁写的」落点。 */
+.ugc-avatar {
+  width: 44rpx; height: 44rpx; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--wash); border: 1rpx solid var(--line);
+  color: var(--ink-2); font-family: 'Songti SC', 'STSong', serif;
+  font-size: 22rpx; line-height: 1;
+}
+.ugc-author {
+  min-width: 0; font-size: 22rpx; color: var(--ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ugc-time { flex-shrink: 0; font-size: 19rpx; color: var(--ink-3); margin-left: auto; }
+/* 模块标签删掉：顶部 tab 已在筛模块，底部「《诗题》· 译文」又写了一次，三处重复。
+   头像行只留「谁写的 + 什么时候」，安静退后。 */
+/* 正文是主角：字号/墨色/行距由全站 .plain-row.ugc-text 统一，这里只保留换行 */
+.ugc-text { white-space: pre-wrap; }
+/* 折叠按钮与诗词详情页资料卡完全同源：朱砂、继承正文字号、紧贴截断文本末尾，
+   不独立占行、不另造文案；只有点按钮文字才切，正文不误触。
+   JS 已为「…展开全文」预留行宽，不再叠 CSS 高度裁剪，按钮不会被挤到第四行。 */
+.fold-more, .fold-tail-end { color: var(--seal); font-size: inherit; line-height: inherit; position: relative; }
+/* 热区仅上下外扩方便手指点击，不向左扩，避免盖住正文末尾误触 */
+.fold-more::after, .fold-tail-end::after {
+  content: ""; position: absolute; left: 0; right: 0; top: -10rpx; bottom: -10rpx;
+}
+.fold-more { margin-left: 4rpx; }
+.fold-tail-end { margin-left: 8rpx; }
+.fold-more:active, .fold-tail-end:active { opacity: .6; }
+/* 底部一行：左边「这条属于哪首诗」的来处，右边赞/收藏。
+   来处就是一行淡墨文字，长诗题单行省略；不再挂被 flex 拉到远处的孤立箭头。 */
+.ugc-foot { display: flex; align-items: center; gap: 16rpx; margin-top: 18rpx; }
+.ugc-poem {
+  flex: 1; min-width: 0; font-size: 21rpx; color: var(--ink-2); letter-spacing: .5rpx;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ugc-poem:active { opacity: .6; }
+/* 赞/收藏退到右下角，不再独占一行还画一道分隔线；
+   图标换成与详情页底栏同规格的线性 PNG，不再是 ♡♥☆★ 四个笔画不齐的字符 */
+.ugc-actions { display: flex; align-items: center; flex-shrink: 0; margin-left: auto; gap: 24rpx; }
+.ugc-btn {
+  display: inline-flex; align-items: center; gap: 6rpx;
+  font-size: 21rpx; color: var(--ink-3); padding: 16rpx 0; margin: -12rpx 0;   /* 热区加大，负 margin 不改布局 */
+}
+.ugc-btn-ico { width: 26rpx; height: 26rpx; flex-shrink: 0; }
+.ugc-btn.on { color: var(--seal); }
+.ugc-btn:active { opacity: .6; }
+
+.loading-more, .list-end { text-align: center; padding: 32rpx; font-size: 25rpx; color: var(--ink-3); }
+/* 空态走全局 .empty / .empty .hint */
+
+/* 补齐入口与详情页同一套页脚语言：全站最重的朱砂实底不该给次要动作。
+   一行淡字 + 一道细线，＋号点一下朱砂提示可点。 */
+.contribute-entry {
+  display: flex; align-items: center; justify-content: center; gap: 8rpx;
+  font-size: 24rpx; color: var(--ink-2); letter-spacing: 1rpx;
+  margin-top: 32rpx; padding: 20rpx 0;
+  border-top: 1rpx solid var(--line);
+}
+.contribute-plus { color: var(--seal); font-size: 26rpx; line-height: 1; }
+.contribute-entry:active { opacity: .6; }
+.foot-note { text-align: center; font-size: 21rpx; color: var(--ink-3); line-height: 1.7; margin-top: 28rpx; }

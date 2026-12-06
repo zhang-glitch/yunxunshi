@@ -1,0 +1,136 @@
+<view class="page search {{loading && results.length === 0 ? 'is-loading' : ''}}">
+  <view class="scroll-head">
+    <image class="scroll-head-img" src="/images/head-search.jpg" mode="aspectFill" />
+    <view class="scroll-head-mask"></view>
+    <view class="scroll-head-inner">
+      <view class="scroll-head-title">寻句</view>
+      <view class="scroll-head-sub">一句诗，牵出一整首</view>
+    </view>
+  </view>
+
+  <!-- 搜索框：结果态吸顶（滚到列表中段随时换词）；发现态不吸。
+       两种状态输入框位置必须一致：结果态用 52rpx 上 padding 撑纸带，margin-top 同步补到 -104rpx，
+       输入框仍停在发现态原位。头图滚出后由 .stuck 切整块纸色遮住下方滚过的列表 -->
+  <!-- 哨兵：顶边与搜索框重合（结果态 -104rpx），它一滚出顶部 = 搜索框正好贴顶（机制见 utils/sticky.js）；占位只在结果态吸顶时出现 -->
+  <view class="search-sentinel"></view>
+  <view wx:if="{{stuck && searched}}" class="search-ph" style="height: {{barH}}px"></view>
+  <view class="search-box overlap-head {{searched ? 'sticky' : ''}} {{stuck ? 'stuck' : ''}}">
+    <view class="input-wrap">
+      <input
+        class="input {{inputFocused ? 'focused' : ''}}"
+        value="{{keyword}}"
+        focus="{{inputFocus}}"
+        placeholder="搜诗句、诗题或诗人"
+        placeholder-class="ph"
+        confirm-type="search"
+        bindinput="onInput"
+        bindfocus="onFocus"
+        bindblur="onBlur"
+        bindconfirm="onSearch"
+        maxlength="40"
+      />
+      <!-- 有词就给 ×：点它清空并回发现页，替代远在结果头部的「返回发现」 -->
+      <view wx:if="{{keyword}}" class="clear-btn" catchtap="clearKeyword">×</view>
+    </view>
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+
+    <!-- 历史：点搜索框聚焦时才展开的浮层。默认收起，避免和下方引句同时出现、
+         造成同样的句子上下两遍的怪异感；想找历史时正好是在搜索框操作的时候。 -->
+    <view wx:if="{{inputFocused && history.length > 0 && !searched}}" class="history-panel">
+      <view class="history-panel-head">
+        <text class="history-panel-title">最近搜索</text>
+        <text class="history-panel-clear" catchtap="clearHistory">清空</text>
+      </view>
+      <view
+        wx:for="{{history}}"
+        wx:key="q"
+        class="history-panel-item"
+        data-q="{{item.q}}"
+        data-field="{{item.field}}"
+        catchtap="onHistoryTap"
+      >{{item.q}}<text wx:if="{{item.field === 'author'}}" class="chip-field"> · 诗人</text></view>
+    </view>
+  </view>
+
+  <block wx:if="{{!searched}}">
+    <!-- 引句：一句一签的「诗签」——竖排文字的书签样式，取代原来的 2×2 按钮卡。
+         6 支签左右错落（奇数签下移半格），比整齐网格更像案头散放的签筒，也填掉下半屏空白。
+         签上带作者落款，点签即按该句全文搜。 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-bar"></text>
+        <text class="section-title">从一句开始</text>
+      </view>
+      <view class="quote-grid">
+        <view
+          wx:for="{{suggestions}}"
+          wx:key="label"
+          class="quote-item"
+          data-q="{{item.q}}"
+          bindtap="onSuggestTap"
+        >
+          <text class="quote-text title-serif">{{item.label}}</text>
+          <text class="quote-author">{{item.author}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 玩法：整块降为页脚一行轻链接，不再是和搜索并列的第二主角。
+         理由：飞花令/诗中地在首页与详情页已有入口，按朝代翻更是诗册页的主场；
+         寻句页这套入口是重复第三方入口，三个印章+三行目录把它撑成一张小表单，
+         抢了搜索的视线。降级但保留可点，功能一个不少，只是安静退到页脚。 -->
+    <view class="play-foot">
+      <text class="play-foot-link" bindtap="goFeihualing">飞花令</text>
+      <text class="play-foot-sep">·</text>
+      <text class="play-foot-link" bindtap="goPlace">诗中地</text>
+      <text class="play-foot-sep">·</text>
+      <text class="play-foot-link" bindtap="goCategory">按朝代翻</text>
+    </view>
+
+  </block>
+
+  <block wx:else>
+    <!-- 没有结果时不显示「共 0 首」：转圈/报错/空态本身就说明了状态，数字 0 只会制造困惑 -->
+    <view wx:if="{{results.length > 0}}" class="result-head">
+      <text class="result-meta">共 {{total}} 首</text>
+    </view>
+    <view wx:if="{{loading && results.length === 0}}" class="ui-loading ui-loading-full"><view class="ui-ring"></view><text class="ui-loading-txt">搜索中…</text></view>
+    <!-- 搜索失败走全站 .empty + 重试去处，与 0 结果同一视觉语言，不再摆报错卡 -->
+    <view wx:elif="{{error}}" class="empty">
+      <text>暂时没搜出来</text>
+      <text class="hint">{{error}}</text>
+      <view class="cta" bindtap="retrySearch">重试</view>
+    </view>
+    <!-- 0 结果给三个出口：换词 / 按诗人找 / 去飞花令。
+         空页最怕只甩一句「没找到」让人卡住，给用户一个能继续走的方向。 -->
+    <view wx:elif="{{results.length === 0}}" class="empty">
+      <text>没有找到相关诗词</text>
+      <text class="hint">换个方向找找看</text>
+      <view class="empty-actions">
+        <view class="cta" bindtap="searchAgain">换个词</view>
+        <view class="cta" bindtap="searchByAuthor">按诗人找</view>
+        <view class="cta" bindtap="goFeihualing">去飞花令</view>
+      </view>
+    </view>
+    <view wx:else class="result-list">
+      <view
+        wx:for="{{results}}"
+        wx:key="id"
+        wx:for-index="idx"
+        class="plain-row {{results.length - idx > 1 ? 'has-sep' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+      >
+        <view class="between">
+          <text class="i-title title-serif"><text wx:for="{{item.titleParts}}" wx:for-item="seg" wx:key="id" class="{{seg.hit ? 'hit' : ''}}">{{seg.text}}</text></text>
+          <text class="i-type">{{item.type.name}}</text>
+        </view>
+        <view class="i-content title-serif"><text wx:for="{{item.contentParts}}" wx:for-item="seg" wx:key="id" class="{{seg.hit ? 'hit' : ''}}">{{seg.text}}</text>{{item.content.length > 1 ? '…' : ''}}</view>
+        <view class="i-meta">{{item.dynasty.name}} · <text wx:for="{{item.authorParts}}" wx:for-item="seg" wx:key="id" class="{{seg.hit ? 'hit' : ''}}">{{seg.text}}</text></view>
+      </view>
+      <view wx:if="{{loading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+      <view wx:elif="{{results.length > 0 && noMore}}" class="list-end">已加载全部 · 共 {{total}} 首</view>
+    </view>
+  </block>
+</view>
+

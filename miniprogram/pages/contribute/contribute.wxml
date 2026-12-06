@@ -1,0 +1,157 @@
+<view class="page contribute">
+  <view class="contrib-head">
+    <view class="contrib-sub">{{headerSub || '加载中…'}}</view>
+  </view>
+
+  <!-- 步骤条 -->
+  <view class="steps">
+    <view class="step {{step === 'prompt' ? 'on' : ''}}">1 复制</view>
+    <view class="step-line"></view>
+    <view class="step {{step === 'paste' || step === 'manual' ? 'on' : ''}}">2 粘贴</view>
+    <view class="step-line"></view>
+    <view class="step {{step === 'preview' ? 'on' : ''}}">3 确认</view>
+  </view>
+
+  <!-- 第一步：提示词 -->
+  <block wx:if="{{step === 'prompt'}}">
+    <view class="card tip-card">
+      <view class="tip-title">怎么用</view>
+      <view class="tip-line">1. 复制下面的提示词，粘贴到任意 AI 对话里提问</view>
+      <view class="tip-line">2. 复制 AI 的回答，回到这里粘贴解析</view>
+      <view class="tip-line">3. 勾选要提交的字段，确认后即可公开</view>
+      <view class="tip-note">提示词已自动带上本诗原文与已收录内容，并规定 JSON 返回格式。</view>
+    </view>
+
+    <view class="card prompt-card">
+      <view class="card-head"><text>提示词</text><text class="card-hint">当前入口：{{activeSectionLabel}}</text></view>
+      <scroll-view class="prompt-box" scroll-y>
+        <text class="prompt-text" selectable="true">{{prompt}}</text>
+      </scroll-view>
+      <view class="prompt-meta">已按本诗缺失字段生成</view>
+    </view>
+
+    <view class="btn-row">
+      <view class="seal-btn {{prompt ? '' : 'disabled'}}" bindtap="copyPrompt">复制提示词</view>
+      <view class="ghost-btn" bindtap="goPaste">已问完 AI，去粘贴 →</view>
+    </view>
+  </block>
+
+  <!-- 第二步：粘贴 AI 回答 -->
+  <block wx:elif="{{step === 'paste'}}">
+    <view class="card">
+      <view class="card-head"><text>粘贴 AI 的回答</text></view>
+      <textarea
+        class="answer-box"
+        placeholder="把 AI 返回的 JSON 粘贴到这里；带 ```json 代码块、前后有解释文字也可以"
+        placeholder-class="ph"
+        value="{{answer}}"
+        bindinput="onAnswerInput"
+        maxlength="-1"
+        show-confirm-bar="{{false}}"
+      />
+      <view wx:if="{{parseError}}" class="parse-error">{{parseError}}</view>
+    </view>
+
+    <view class="btn-row">
+      <view class="seal-btn" bindtap="parseAnswer">解析回填</view>
+      <view class="ghost-btn" bindtap="pasteFromClipboard">从剪贴板粘贴</view>
+    </view>
+    <view class="btn-row tight">
+      <view class="ghost-btn" bindtap="goManual">解析不了？手动填写</view>
+    </view>
+    <view class="back-line" bindtap="goPrompt">← 返回重新复制提示词</view>
+  </block>
+
+  <!-- 第三步：预览与勾选 -->
+  <block wx:elif="{{step === 'preview'}}">
+    <view wx:if="{{warnings.length}}" class="card warn-card">
+      <view class="tip-title">解析提示</view>
+      <view wx:for="{{warnings}}" wx:key="*this" class="warn-line">· {{item}}</view>
+    </view>
+
+    <view class="preview-hint">勾选要公开的字段，内容可以再编辑</view>
+    <view wx:for="{{items}}" wx:key="key" class="card item-card">
+      <view class="item-head" data-key="{{item.key}}" bindtap="toggleItem">
+        <view class="check {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
+        <text class="item-label">{{item.label}}</text>
+        <text class="item-type">{{item.type === 'string' ? '文本' : (item.type === 'places' ? '每行：名称 | 城市 | 说明' : '每行一项')}}</text>
+      </view>
+      <textarea
+        wx:if="{{item.checked}}"
+        class="item-box"
+        value="{{item.text}}"
+        data-key="{{item.key}}"
+        data-index="{{index}}"
+        bindinput="onItemInput"
+        auto-height
+        maxlength="-1"
+        show-confirm-bar="{{false}}"
+      />
+    </view>
+
+    <view class="agreement">提交即表示内容为本人整理，授权云寻诗公开展示；用户补充仅供参考，请以教材为准。</view>
+    <view class="btn-row">
+      <view class="seal-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : '确认提交'}}</view>
+      <view class="ghost-btn" bindtap="goPaste">重新粘贴</view>
+    </view>
+  </block>
+
+  <!-- 兜底：手动填写 -->
+  <block wx:else>
+    <view class="card">
+      <view class="card-head"><text>手动补充</text></view>
+      <view class="picker-value" bindtap="openPicker">补充项目：{{manualSectionLabel}} ▾</view>
+      <textarea
+        class="answer-box"
+        placeholder="{{manualPlaceholder}}"
+        placeholder-class="ph"
+        value="{{manualText}}"
+        bindinput="onManualInput"
+        maxlength="-1"
+        show-confirm-bar="{{false}}"
+      />
+      <!-- 意象标签只能依附创作背景：不进下拉选项，填在背景下方同批提交 -->
+      <view wx:if="{{manualSection === 'intro'}}" class="tag-append">
+        <view class="tag-append-head">意象标签（选填 · 与背景一起提交）</view>
+        <view class="tag-append-hint">只补标签、不填背景时标签无处展示，无法提交。</view>
+        <textarea
+          class="tag-box"
+          placeholder="{{manualTagsPlaceholder}}"
+          placeholder-class="ph"
+          value="{{manualTags}}"
+          bindinput="onManualTagsInput"
+          maxlength="-1"
+          show-confirm-bar="{{false}}"
+        />
+      </view>
+    </view>
+    <view class="agreement">提交即表示内容为本人整理，授权云寻诗公开展示；用户补充仅供参考，请以教材为准。</view>
+    <view class="btn-row">
+      <view class="seal-btn {{submitting ? 'disabled' : ''}}" bindtap="submitManual">{{submitting ? '提交中…' : '确认提交'}}</view>
+      <view class="ghost-btn" bindtap="goPaste">返回粘贴解析</view>
+    </view>
+  </block>
+
+  <!-- 自定义「补充项目」选择器：原生 picker 是白底系统样式，与古风页面割裂，改用同源绢纸弹层 -->
+  <view wx:if="{{pickerShow}}" class="sheet-mask" bindtap="closePicker" catchtouchmove="noop"></view>
+  <view wx:if="{{pickerShow}}" class="sheet" catchtouchmove="noop">
+    <view class="sheet-head">
+      <text class="sheet-cancel" bindtap="closePicker">取消</text>
+      <text class="sheet-title">补充项目</text>
+      <text class="sheet-ok" bindtap="confirmPicker">确定</text>
+    </view>
+    <scroll-view class="sheet-list" scroll-y>
+      <view
+        wx:for="{{sectionOptions}}"
+        wx:key="*this"
+        class="sheet-item {{tempSectionIndex === index ? 'on' : ''}}"
+        data-index="{{index}}"
+        bindtap="onPickSection"
+      >
+        <text class="sheet-item-label">{{item}}</text>
+        <text wx:if="{{tempSectionIndex === index}}" class="sheet-item-check">✓</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+

@@ -1,0 +1,107 @@
+.place-page { padding-bottom: 40rpx; }
+
+/* 搜索区：吸顶 + 压进头图底部 52rpx（与全站 .overlap-head 同一几何），外层做定位上下文，联想浮层从这里绝对定位出去。
+   满幅铺底：负 margin 顶到屏幕两侧（页面 28 + 原内缩 24 = 52），再用 padding 把搜索栏推回原位；
+   padding 区不铺底（content-box）让头图透出，stuck 后整块纸色 + 底部淡影，遮住下方滚过的列表 */
+/* 哨兵：与 .search-zone 同样 -52rpx 压进头图，顶边重合；2rpx 高，负 margin 抵消不占布局 */
+.search-sentinel { height: 2rpx; margin: -52rpx 0 50rpx; }
+.search-ph { height: 0; }
+.search-zone {
+  position: sticky; top: 0; z-index: 40;
+  /* 底部留 16rpx 气口：列表从下面滚过时在搜索栏下方被裁，紧贴边框会被读成「内容从框里长出来」 */
+  margin: -52rpx -52rpx 0; padding: 52rpx 52rpx 16rpx;
+  background: var(--paper); background-clip: content-box;
+}
+/* 贴顶后改 fixed：左右 -24rpx = 页边距 28rpx − 自身外扩 52rpx，与 sticky 时的盒子完全重合
+   （sticky 是布局阶段算出来的，列表追加让页面变高时 iOS 会重算一次、整块闪白；fixed 在合成层不动） */
+.search-zone.stuck {
+  position: fixed; top: 0; left: -24rpx; right: -24rpx; margin: 0;
+  background-clip: border-box; box-shadow: 0 8rpx 20rpx -8rpx rgba(51, 48, 42, .28);
+}
+.search-bar {
+  display: flex; align-items: center; gap: 12rpx;
+  padding: 8rpx 14rpx;
+  background: linear-gradient(180deg, rgba(245,239,227,.74) 0%, var(--card) 100%); border: 1rpx solid var(--line); border-radius: 12rpx;
+}
+.search-input { flex: 1; min-width: 0; font-size: 26rpx; color: var(--ink); height: 56rpx; }
+.search-bar.focused { border-color: var(--seal); }
+.search-clear {
+  width: 64rpx; flex-shrink: 0; text-align: center;
+  font-size: 34rpx; color: var(--ink-3); padding: 12rpx 0; margin: -12rpx 0;
+}
+.search-clear:active { color: var(--seal); }
+/* 联想浮层：贴在搜索栏正下方（左右对齐搜索栏，即 .search-zone 的 52rpx 内缩），带投影盖住地图；最多 320rpx 后内部滚动 */
+.sug-list {
+  position: absolute; left: 52rpx; right: 52rpx; top: calc(100% - 8rpx); z-index: 30;
+  background: var(--card);
+  border: 1rpx solid var(--line); border-radius: 12rpx; overflow: hidden;
+  max-height: 320rpx; overflow-y: auto;
+  box-shadow: 0 12rpx 32rpx rgba(60,50,30,.14), 0 1rpx 3rpx rgba(60,50,30,.06);
+}
+.sug-item { display: flex; align-items: center; gap: 12rpx; padding: 18rpx 20rpx; border-bottom: 1rpx solid var(--line); }
+.sug-item:active { background: var(--wash); }
+.sug-item:last-child { border-bottom: none; }
+.sug-name { font-size: 27rpx; color: var(--ink); font-family: 'Songti SC', 'STSong', serif; }
+.sug-city {
+  flex: 1; min-width: 0; font-size: 22rpx; color: var(--ink-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sug-count { flex-shrink: 0; font-size: 22rpx; color: var(--seal); }
+
+/* 地图：原生 map 必须有确定高度。
+   主题色处理：腾讯地图原生个性化 style 需 MP 后台付费购买，这里用「滤镜去饱和 + 暖褐染色」
+   把默认蓝绿底图压成绢纸调，再叠一层宣纸半透明蒙层，零成本且两端观感一致。 */
+/* 默认全景 520rpx；选中地点后收缩到 360rpx，把屏幕让给下方的诗词列表。
+   左右不加 margin：跟搜索栏、全站内容一样由 .page 的 28rpx padding 定边距，三处左边缘对齐 */
+.map-wrap { position: relative; height: 520rpx; border-radius: 16rpx; overflow: hidden; border: 1rpx solid var(--line); background: var(--wash); transition: height .35s ease; }
+.map-wrap.compact { height: 360rpx; }
+.place-map {
+  width: 100%; height: 100%;
+  filter: grayscale(0.72) sepia(0.55) saturate(0.62) brightness(1.04) contrast(0.92);
+}
+.map-tint {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(236,228,213,.30), rgba(226,223,210,.24));
+}
+/* 地图加载蒙层：替代系统黑框，居中的古风圆环落在这块 520rpx 地图的正中 */
+.map-loading {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 4;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(236,228,213,.82);
+}
+.map-tip {
+  position: absolute; left: 16rpx; top: 16rpx; z-index: 5;
+  background: rgba(245,239,227,.96); border: 1rpx solid var(--line);
+  border-radius: 10rpx; padding: 10rpx 16rpx; font-size: 22rpx; color: var(--ink-2);
+  max-width: 84%;
+}
+.tip-name { color: var(--seal); }
+/* 「回到全景」：地图收缩后右下角的朱砂胶囊，和飞花令页「换一组」同一语言 */
+.map-reset {
+  position: absolute; right: 16rpx; bottom: 16rpx; z-index: 5;
+  padding: 10rpx 20rpx; font-size: 22rpx; color: var(--seal);
+  background: rgba(245,239,227,.96); border: 1rpx dashed var(--seal); border-radius: 28rpx;
+}
+.map-reset:active { background: var(--wash); }
+
+/* 诗词列表：与地图同宽，同由 .page 的 28rpx padding 定左右边距 */
+.list-panel { margin: 20rpx 0 0; }
+.list-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4rpx 12rpx; }
+.list-title { font-size: 30rpx; color: var(--ink); letter-spacing: 1rpx; }
+.list-count { font-size: 24rpx; color: var(--ink-3); letter-spacing: 1rpx; }
+/* 条目间距由 .plain-row 的上下留白 + 界行承担，容器不再叠加 gap */
+.poem-list { display: flex; flex-direction: column; gap: 0; }
+/* 字号 / 墨色 / 行距由全站 .plain-row 统一定义；这里只保留布局与单行省略 */
+.i-title {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.i-type { flex-shrink: 0; }
+.i-meta, .i-content {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.list-loading { text-align: center; font-size: 24rpx; color: var(--ink-3); padding: 40rpx 0; }
+.list-end { text-align: center; font-size: 22rpx; color: var(--ink-3); padding: 28rpx 0 8rpx; }
+
+.foot-note { text-align: center; font-size: 20rpx; color: var(--ink-3); margin-top: 32rpx; padding: 0 24rpx; }

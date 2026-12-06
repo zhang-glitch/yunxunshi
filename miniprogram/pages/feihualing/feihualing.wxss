@@ -1,0 +1,73 @@
+.fhl { padding-bottom: 60rpx; }
+
+/* 令字印章：居中一枚朱印（细框大字），替代"左大字+右输入框"的失衡表单。
+   印章压进头图底部 52rpx（与全站 .overlap-head 同一几何）：朱印落在水墨上，本身自带「盖章」的意思 */
+.ling-stamp-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8rpx; margin: -52rpx 0 22rpx; }
+/* 「另起一令」：贴在印章右侧、与印章同高居中的虚线小按钮；绝对定位，不把印章挤离中线。
+   垫一层纸色：它压在头图上，画浓的地方透明底会让朱砂字发灰 */
+.ling-reshuffle {
+  position: absolute; right: 8rpx; top: 66rpx; transform: translateY(-50%);
+  padding: 10rpx 20rpx; border: 1rpx dashed var(--seal); border-radius: 28rpx;
+  font-size: 24rpx; line-height: 32rpx; color: var(--seal); letter-spacing: 1rpx;
+  background: rgba(245,239,227,.72);
+}
+.ling-reshuffle:active { background: rgba(138, 52, 40, .08); }
+.ling-stamp {
+  width: 132rpx; height: 132rpx; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  border: 3rpx solid var(--seal); border-radius: 14rpx;
+  background: rgba(138, 52, 40, .05);   /* --seal #8a3428 的 5% 印泥底色 */
+}
+/* 印章本体即输入框：点字直接换令 */
+.ling-input {
+  width: 100%; height: 100%; text-align: center;
+  font-size: 84rpx; line-height: 128rpx; color: var(--seal);
+}
+.ling-input-ph { color: var(--ink-3); font-size: 64rpx; }
+/* 来源 + 改字提示一行小字，长诗题省略 */
+.ling-stamp-tip {
+  max-width: 100%; padding: 0 24rpx; box-sizing: border-box;
+  font-size: 22rpx; color: var(--ink-3); letter-spacing: 2rpx;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 候选字：紧凑字牌，不再是 88rpx 大圆珠。
+   吸顶：贴顶后纸底铺满行宽，遮住下方滚过的列表；贴顶瞬间加一道底部淡影（与诗册吸顶区同一语言） */
+/* 2rpx（≈1px）：1rpx 在部分机型取整为 0 高，ratio 恒为 0 会误判贴顶；负 margin 抵消，不占布局 */
+.chars-sentinel { height: 2rpx; margin-top: -2rpx; }
+.chars-ph { margin-bottom: 14rpx; }
+.chars-wrap {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--paper); padding: 10rpx 0; margin-bottom: 14rpx;
+}
+/* 贴顶后改 fixed：纸底铺满整屏（与 sticky 时同宽，切换不跳），
+   再用 28rpx 左右 padding 把字牌行推回原内容栏位置——sticky 态没有左右 padding，
+   若贴顶后只写 left/right: 0，字牌会整体左移 28rpx */
+.chars-wrap.stuck {
+  position: fixed; top: 0; left: 0; right: 0;
+  padding: 10rpx 28rpx;
+  margin-bottom: 0;
+  box-shadow: 0 8rpx 20rpx -8rpx rgba(51, 48, 42, .28);
+}
+.chars { white-space: nowrap; }
+.char-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 80rpx; height: 80rpx; margin-right: 12rpx;
+  background: var(--card); border: 1rpx solid var(--line); border-radius: 10rpx;
+  font-size: 34rpx; color: var(--ink-2); font-family: 'Songti SC', serif;
+}
+.char-chip:active { background: var(--wash); }
+.char-chip.active { background: var(--seal); color: var(--card); border-color: var(--seal); }
+
+.result-meta { font-size: 24rpx; color: var(--ink-3); letter-spacing: 1rpx; margin: 0 8rpx 20rpx; }
+/* 字号 / 墨色 / 行距由全站 .plain-row 统一定义；这里只保留布局与单行省略 */
+.i-title {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.i-type { flex-shrink: 0; }
+.i-meta, .i-content {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.loading-more, .list-end { text-align: center; padding: 32rpx; font-size: 26rpx; color: var(--ink-3); }

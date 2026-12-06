@@ -1,0 +1,160 @@
+.search { padding-bottom: 140rpx; padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
+
+/* 头图回到有留白的比例。前几轮把它一压再压是错的方向——
+   省高度该从「结构」拿（玩法去掉卡片），不该从「氛围」拿。 */
+/* 头图下直接压搜索框：几何由 app.wxss 的 .scroll-head / .overlap-head 统一定义 */
+.search .scroll-head-title { font-size: 52rpx; letter-spacing: 10rpx; }
+.search .scroll-head-sub { margin-top: 12rpx; }
+
+.search-box { display: flex; gap: 16rpx; margin-bottom: 32rpx; position: relative; }
+/* 哨兵：顶边与搜索框重合；2rpx 高，负 margin 抵消不占布局。
+   结果态搜索框靠 52rpx 上 padding 撑出一条纸带，整块因此上移 52rpx（top 落在 -104rpx），
+   哨兵要跟着上移到 -104rpx，margin-bottom 补到 102rpx 才能让后面的流位置仍是 0（详见 .sticky 注释） */
+.search-sentinel { height: 2rpx; margin: -104rpx 0 102rpx; }
+/* 占位：接替搜索框在流里的高度 + 下间距。搜索框在流里的贡献是 -104 + 148 + 16 = 60rpx，
+   占位要落在同一位置（margin-top 同样 -104rpx），否则贴顶那一帧下方内容会整块上蹿 */
+.search-ph { margin: -104rpx 0 16rpx; }
+/* 结果态吸顶：padding 区不铺底让头图透出，stuck 后整块纸色 + 底部淡影（与诗册吸顶区同一做法）。
+   关键：padding-top 52rpx 只用来撑出贴顶后的纸带，必须同步 margin-top -104rpx（-52 overlap + -52 padding），
+   输入框才会停在发现态原位——否则一搜索就整体往下跳 52rpx（寻句页之前就是这个毛病） */
+.search-box.sticky {
+  position: sticky; top: 0; z-index: 30;
+  padding: 52rpx 0 16rpx; margin-top: -104rpx; margin-bottom: 16rpx;
+  background: transparent;
+}
+/* 贴顶后改 fixed（位置与 sticky 时完全重合）：
+   sticky 是布局阶段算出来的，列表追加让页面变高时 iOS 会重算一次、整块闪白；fixed 在合成层不动。
+   左边缘拉到 0 让纸底铺满整屏，再用 28rpx 左右 padding 把内容推回原位——只按 28rpx 定 left/right 的话，
+   纸底只有内容栏宽，两侧各空一条缝，下滚的列表会从缝里露出来（详情页 tab 栏、诗中地搜索栏都是全宽铺底）。
+   只有贴顶时才铺纸色：纸带（0~52rpx）+ 输入 + 下 padding 全遮住，下方滚过的列表不露缝 */
+.search-box.sticky.stuck {
+  position: fixed; top: 0; left: 0; right: 0; margin: 0;
+  padding: 52rpx 28rpx 16rpx;
+  background: var(--paper);
+  box-shadow: 0 8rpx 20rpx -8rpx rgba(51, 48, 42, .28);
+}
+.input-wrap { flex: 1; min-width: 0; position: relative; }
+.input {
+  width: 100%; box-sizing: border-box;
+  /* 压在头图上的搜索框：纵向渐变纸色——上沿透出水墨，下沿坐实回纸色 */
+  background: linear-gradient(180deg, rgba(245,239,227,.74) 0%, rgba(245,239,227,.92) 55%, var(--card) 100%); border: 1rpx solid var(--gold-line);
+  border-radius: 40rpx; padding: 0 76rpx 0 32rpx; font-size: 28rpx; height: 80rpx;
+  /* 微信原生 input 无 line-height 时文字贴顶；行高撑满内容区(80-2边框)才能垂直居中 */
+  line-height: 78rpx;
+}
+/* × 放在输入框内右侧，与搜索按钮同一行；用 catchtap 避免误触到外层 */
+.clear-btn {
+  position: absolute; right: 20rpx; top: 0;
+  width: 48rpx; height: 80rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34rpx; color: var(--ink-3);
+}
+.clear-btn:active { color: var(--seal); }
+.ph { color: var(--ink-3); }
+.input.focused { border-color: var(--seal); }
+.search-btn {
+  background: var(--seal); color: var(--card); border-radius: 40rpx;
+  padding: 18rpx 36rpx; font-size: 28rpx; height: 80rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.search-btn:active { opacity: .8; }
+
+/* 三个区块的呼吸感恢复：之前把 margin 压到 20rpx 是拿「氛围」换高度，越压越像表单。 */
+.section { margin-bottom: 40rpx; }
+.section-head { display: flex; align-items: center; gap: 12rpx; margin-bottom: 20rpx; }
+/* 朱砂竖线做栏眉锚点，和分类页弹层、作者卡同一套语言 */
+.section-bar { width: 6rpx; height: 28rpx; flex-shrink: 0; background: var(--seal); border-radius: 3rpx; }
+.section-title { font-size: 30rpx; line-height: 40rpx; color: var(--ink); font-family: 'Songti SC', serif; letter-spacing: 2rpx; }
+
+/* 历史：聚焦搜索框才展开的浮层，默认收起。
+   旧版常驻在搜索框下，灰绿胶囊 + 淡字 + 省略号，还和下面引句重复同一批句子，又丑又怪。
+   浮层盖在引句上方、不占文档流，展开时页面不跳动。 */
+.history-panel {
+  position: absolute; left: 0; right: 0; top: 96rpx; z-index: 20;
+  background: var(--card); border: 1rpx solid var(--line); border-radius: 16rpx;
+  box-shadow: 0 12rpx 32rpx rgba(51,48,42,.12);
+  padding: 12rpx 0 8rpx;
+}
+.history-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 6rpx 28rpx 12rpx; }
+.history-panel-title { font-size: 22rpx; color: var(--ink-3); letter-spacing: 1rpx; }
+.history-panel-clear { font-size: 22rpx; color: var(--seal); padding: 8rpx 0 8rpx 16rpx; }
+.history-panel-clear:active { opacity: .6; }
+.history-panel-item {
+  display: block; padding: 18rpx 28rpx;
+  font-size: 28rpx; color: var(--ink-2);
+  border-top: 1rpx solid var(--line);
+}
+.history-panel-item:active { background: var(--wash); }
+
+/* 引句：一句一签的「诗签」——竖排诗签 3 列 × 2 行，奇数签整体下移半格，像签筒里散放的签。
+   固定 rpx 宽度（内容区 694 = 218×3 + 20×2），不依赖 calc/gap，真机稳定三列。
+   去掉上一版的方卡边框：只用一道极淡的底色 + 顶部一枚朱砂小点当"签头"，更轻。 */
+.quote-grid { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.quote-item {
+  width: 218rpx; height: 322rpx; box-sizing: border-box;
+  margin: 0 20rpx 20rpx 0; padding: 22rpx 0 16rpx;
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--card); border-radius: 8rpx;
+  box-shadow: 0 2rpx 0 rgba(217,207,186,.55);
+  position: relative;
+}
+.quote-item::before {
+  content: ''; position: absolute; top: 10rpx; left: 50%; margin-left: -4rpx;
+  width: 8rpx; height: 8rpx; border-radius: 50%; background: var(--seal); opacity: .55;
+}
+.quote-item:nth-child(3n) { margin-right: 0; }
+.quote-item:nth-last-child(-n+3) { margin-bottom: 0; }
+/* 奇数签下移半格，制造错落 */
+.quote-item:nth-child(2n) { margin-top: 22rpx; }
+.quote-item:active { background: var(--wash); }
+/* 竖排诗句：writing-mode 竖排；不支持的机型自动退化为横排，仍可读 */
+.quote-text {
+  writing-mode: vertical-rl; flex: 1; min-height: 0;
+  font-size: 28rpx; line-height: 1.15; letter-spacing: 3rpx; color: var(--ink);
+  text-align: center;   /* 竖排下 text-align 沿竖向居中：五言签不顶着签头、下方不空一截 */
+  overflow: hidden;
+}
+.quote-author { font-size: 20rpx; color: var(--ink-3); letter-spacing: 2rpx; margin-top: 8rpx; }
+
+/* 玩法降级为页脚一行轻链接：搜索是唯一主角，玩法退到视线末端。
+   三个入口在首页/详情页/诗册页都有主场，这里留一条“还有这些玩法”的告知即可，
+   不再用印章+三行目录占掉一整个区块、和搜索抢第一屏。
+   字色用 ink-2（≥4.5:1），不用更淡的 ink-3；热区靠上下 padding 补到约 64rpx。 */
+.play-foot { display: flex; align-items: center; justify-content: center; margin-top: 24rpx; }
+/* 热区加到 40×24：24rpx 小字本身只有三十多 rpx 高，原 16rpx 上下留白真机容易点空 */
+.play-foot-link {
+  font-size: 24rpx; color: var(--ink-2); letter-spacing: 1rpx;
+  padding: 24rpx 28rpx; margin: 0 -8rpx;
+}
+.play-foot-link:active { color: var(--seal); }
+.play-foot-sep { font-size: 22rpx; color: var(--line); }
+
+.chip-field { font-size: 20rpx; color: var(--seal); margin-left: 6rpx; }
+
+/* 结果态 */
+.result-head { display: flex; align-items: center; margin: 4rpx 0 20rpx; }
+.result-meta { font-size: 24rpx; color: var(--ink-3); letter-spacing: 1rpx; }
+/* 字号 / 墨色 / 行距由全站 .plain-row 统一定义；这里只保留布局与单行省略 */
+.i-title {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.i-type { flex-shrink: 0; }
+.i-meta, .i-content {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 命中词标朱砂：让用户一眼看懂「为什么搜到这首」，不用自己逐字找 */
+.hit { color: var(--seal); }
+/* 错误态只留「重试」；换词走输入框 ×，不再并列两个出口 */
+.error-card { display: flex; flex-direction: column; align-items: flex-start; }
+.error-actions { display: flex; align-items: center; margin-top: 20rpx; }
+.retry-btn {
+  padding: 12rpx 32rpx; background: var(--seal); color: var(--card);
+  border-radius: 32rpx; font-size: 24rpx;
+}
+.retry-btn:active { opacity: .8; }
+
+/* 空态三出口：横排小胶囊，间距收紧避免挤成一列占满空页 */
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 16rpx; margin-top: 14rpx; }
+.empty-actions .cta { margin-top: 0; padding: 10rpx 26rpx; font-size: 22rpx; letter-spacing: 1rpx; }
+.list-end { text-align: center; padding: 32rpx; font-size: 26rpx; color: var(--ink-3); }

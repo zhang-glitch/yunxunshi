@@ -1,0 +1,68 @@
+<view class="page contrib-all {{loading && list.length === 0 ? 'is-loading' : ''}}">
+  <!-- 只有「全部补充」页（从诗词详情进入、没设原生导航栏标题）才保留页内标题；
+       「我的补充 / 我收藏的补充 / 我点赞的补充」都由 wx.setNavigationBarTitle 设了原生标题，
+       页面内再来一个大标题＋副标题是重复，还白占首屏一行。 -->
+  <view wx:if="{{!mineMode}}" class="all-head">
+    <view class="all-title xing">全部补充</view>
+    <view class="all-sub">{{poemTitle}} · 用户补充按点赞量排序</view>
+  </view>
+
+  <!-- tab 吸顶（机制见 utils/sticky.js，与详情页 tab 栏同一套）：列表翻到中段随时能切 tab -->
+  <view class="tabs-sentinel"></view>
+  <view wx:if="{{stuck}}" class="tabs-ph" style="height: {{barH}}px"></view>
+  <view class="tabs-wrap {{stuck ? 'stuck' : ''}}">
+    <scroll-view class="tabs" scroll-x>
+      <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="tab {{active === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="switchTab"
+      >{{item.label}}</view>
+    </scroll-view>
+  </view>
+
+  <view wx:if="{{!mineMode}}" class="card official-card">
+    <view class="official-head">
+      <text class="official-label">{{official ? official.label : '官方数据'}}</text>
+      <text wx:if="{{official}}" class="official-badge">已收录 · 官方</text>
+    </view>
+    <view wx:if="{{official}}" class="official-text">{{officialText}}</view>
+    <view wx:else class="official-empty" bindtap="goContribute">暂无数据，等你补充</view>
+  </view>
+
+  <view wx:if="{{total > 0}}" class="list-meta">共 {{total}} 条</view>
+
+  <view wx:for="{{list}}" wx:key="sourceId" wx:for-index="idx" class="plain-row {{list.length - idx > 1 ? 'has-sep' : ''}}">
+    <view class="ugc-meta">
+      <text class="ugc-avatar">{{item.avatarText}}</text>
+      <text class="ugc-author">{{item.authorName}}</text>
+      <text class="ugc-time">{{item.timeText}}</text>
+    </view>
+    <!-- 与诗词详情页资料卡完全同源：三行截断，末尾紧贴一个朱砂「展开全文」，
+         展开后末尾接「收起」；只有点这两个文字才切，正文是阅读内容不误触。
+         JS 已按行宽裁字并给按钮预留位置，不叠 CSS 高度裁剪，按钮不会被挤到第四行。 -->
+    <view class="ugc-text">{{item.needFold && !item.expanded ? item.shortText : item.text}}<text wx:if="{{item.needFold && !item.expanded}}" class="fold-more" data-id="{{item.sourceId}}" catchtap="toggleUgcExpand">展开全文</text><text wx:if="{{item.needFold && item.expanded}}" class="fold-tail-end" data-id="{{item.sourceId}}" catchtap="toggleUgcExpand">收起</text></view>
+    <!-- 底部一行：左侧「这条属于哪首诗」的来处，右侧赞/收藏。
+         来处就是一行淡墨文字，长诗题单行省略；不再挂一个被 flex 拉到远处的孤立箭头。 -->
+    <view class="ugc-foot">
+      <view wx:if="{{mineMode && item.poemTitle}}" class="ugc-poem" data-id="{{item.poemId}}" data-section="{{item.section}}" catchtap="goPoemDetail">《{{item.poemTitle}}》 · {{item.sectionLabel}}</view>
+      <view class="ugc-actions">
+        <view class="ugc-btn {{item.liked ? 'on' : ''}}" data-id="{{item.sourceId}}" bindtap="toggleUgcLike"><image class="ugc-btn-ico" src="{{item.liked ? '/images/ico-like-on.png' : '/images/ico-like.png'}}" /><text>赞 {{item.likeCount}}</text></view>
+        <view class="ugc-btn {{item.faved ? 'on' : ''}}" data-id="{{item.sourceId}}" bindtap="toggleUgcFav"><image class="ugc-btn-ico" src="{{item.faved ? '/images/ico-star-on.png' : '/images/ico-star.png'}}" /><text>收藏</text></view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading && list.length === 0}}" class="ui-loading ui-loading-full"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{loading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+  <view wx:elif="{{list.length > 0 && noMore && !mineMode}}" class="list-end">已加载全部 · 共 {{total}} 条</view>
+  <view wx:if="{{list.length === 0 && !loading}}" class="empty">
+    <text>{{emptyText}}</text>
+    <text class="hint">{{emptyHint}}</text>
+  </view>
+
+  <view wx:if="{{!mineMode}}" class="contribute-entry" bindtap="goContribute"><text class="contribute-plus">＋</text><text>补充这一项</text></view>
+  <view class="foot-note">用户补充内容由诗友整理，仅供参考，请以教材与权威注本为准</view>
+</view>
+

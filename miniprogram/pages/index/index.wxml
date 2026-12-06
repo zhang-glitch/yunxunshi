@@ -1,0 +1,129 @@
+<view class="page index">
+  <!-- 水墨头图：全出血铺满（定稿「绢本夜读」，头图已重裁为原图 y300~940 段：顶部约 200px 是干净绢面 + 右上一轮月，松枝从下起）。
+       头图放一组居中题头：左搜索方块 · 品牌（墨线珠饰夹朱砂菱珠）· 日期 · 右飞花令朱印，两侧方块等宽把中间顶回正中。
+       库容那行单独浮在题头与诗卡之间、上下间距居中（见 .hero-stats），不挤进题头、也不压到日期 -->
+  <view class="hero">
+    <image class="hero-img" src="{{heroImage}}" mode="aspectFill" />
+    <view class="hero-mask"></view>
+    <view class="hero-top">
+      <view class="hero-btn search" bindtap="goSearch"><view class="hero-mag"></view></view>
+      <view class="hero-head">
+        <view class="hero-brand xing">云寻诗</view>
+        <view class="hero-divider">
+          <view class="hero-divider-line l"></view>
+          <view class="hero-divider-gem"></view>
+          <view class="hero-divider-line r"></view>
+        </view>
+        <view class="hero-today">{{dateText}}</view>
+      </view>
+      <view class="hero-btn seal" bindtap="goFeihualing"><text class="hero-btn-seal cao">令</text></view>
+    </view>
+    <!-- 库容：数字大、量词小（沿用 560a236 版 hstat 的排法：宋体数字 30rpx + 20rpx 量词），
+         浮在题头底边与诗卡顶边正中。这一行落在两侧方块的下方，横向不受方块挤压，只受纸边 28rpx 限制 -->
+    <view wx:if="{{stats}}" class="hero-stats">
+      <view class="hstat"><text class="hstat-num">{{statPoems}}</text><text class="hstat-unit">首诗词</text></view>
+      <text class="hstat-sep">·</text>
+      <view class="hstat"><text class="hstat-num">{{statAuthors}}</text><text class="hstat-unit">位诗人</text></view>
+      <text class="hstat-sep">·</text>
+      <view class="hstat"><text class="hstat-num">{{statDynasties}}</text><text class="hstat-unit">个朝代</text></view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="card loading-card">
+    <view class="skeleton-line w60"></view>
+    <view class="skeleton-line w90"></view>
+    <view class="skeleton-line w80"></view>
+    <view class="skeleton-line w70"></view>
+  </view>
+
+  <view wx:elif="{{error}}" class="card error-card">
+    <text class="error-text">{{error}}</text>
+    <view class="seal-btn retry" bindtap="loadPoem">重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 每日一诗：纸不动，只换纸上的字。四向轻扫换诗，右上角的换诗按钮撤掉 -->
+    <view class="scroll" bindtap="goDetail" bindtouchstart="onPoemTouchStart" bindtouchend="onPoemTouchEnd">
+      <view class="scroll-top">
+        <view class="poem-label">今日一诗</view>
+        <!-- 只在首次进入时露一次：告诉用户这张纸可以轻扫换诗，3 秒后自己淡出 -->
+        <view wx:if="{{showGestureHint}}" class="gesture-hint {{gestureHintHide ? 'hide' : ''}}">‹ 轻扫换一首 ›</view>
+      </view>
+      <view class="h-body">
+        <!-- 草书「寻诗」铺底题字留在动画层之外：换诗时水印不跟着晃，纸始终是同一张 -->
+        <image class="h-watermark" src="/images/xunshi-watermark.png" mode="aspectFit" />
+        <view class="h-content {{swapClass}}">
+          <view class="h-title title-serif {{titleClass}}">{{poem.title}}</view>
+          <!-- 与详情页一致：朝代·作者紧跟标题，读完题目就知道是谁写的 -->
+          <view class="h-byline">
+            <text class="h-dynasty">{{poem.dynasty.name}}</text>
+            <text class="h-dot">·</text>
+            <text class="h-author" catchtap="goAuthorPoems">{{poem.author.name}}</text>
+          </view>
+          <view class="h-lines {{pinyinOn ? 'with-py' : ''}}">
+            <view wx:for="{{plines}}" wx:for-index="li" wx:key="li" class="h-line {{item.dense ? 'dense' : ''}} {{item.tight ? 'tight' : ''}}">
+              <view
+                wx:for="{{item.cells}}" wx:for-item="g" wx:for-index="gi" wx:key="gi"
+                class="h-glyph {{g.han ? '' : 'punct'}}"
+              >
+                <text class="h-py" hidden="{{!pinyinOn}}">{{g.p}}</text>
+                <text class="h-ch title-serif">{{g.c}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <!-- 诗笺动作条：图标 + 小字，与详情页底部操作栏同一套线性语言。
+           「译文」只是进详情页，和点诗笺本体重复；换成「收藏」，首页就能直接留住一首 -->
+      <view class="card-actions">
+        <view class="tag-item {{isFav ? 'on' : ''}}" catchtap="toggleFav">
+          <image class="tag-ico" src="{{isFav ? '/images/ico-fav-on.png' : '/images/ico-fav.png'}}" />
+          <text class="tag-label">{{isFav ? '已收藏' : '收藏'}}</text>
+        </view>
+        <view class="tag-item sep {{pinyinOn ? 'on' : ''}}" catchtap="togglePinyin">
+          <image class="tag-ico" src="{{pinyinOn ? '/images/ico-pinyin-on.png' : '/images/ico-pinyin.png'}}" />
+          <text class="tag-label">注音</text>
+        </view>
+        <view class="tag-item sep {{speaking ? 'on' : ''}} {{!ttsSupported ? 'disabled' : ''}}" catchtap="toggleSpeak">
+          <image class="tag-ico" src="{{speaking ? '/images/ico-stop-on.png' : '/images/ico-read.png'}}" />
+          <text class="tag-label">{{speaking ? '停止' : '朗读'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 诗人小传：只有「他的诗 ›」是跳转入口，正文是阅读内容不误触（用户反馈整卡可点会误跳）。
+         小传按详情页同一套三行折叠：收起态 JS 按行宽截断 +「展开全文」 -->
+    <view wx:if="{{authorBrief}}" class="author-card">
+      <image class="author-watermark" src="/images/poet-watermark.png" mode="aspectFit" />
+      <view class="author-line">
+        <text class="author-name">{{authorBrief.name}}</text>
+        <text wx:if="{{authorMeta}}" class="author-years">{{authorMeta}}</text>
+        <text class="author-more" catchtap="goAuthorPoems">他的诗 ›</text>
+      </view>
+      <view class="author-bio">{{bioNeed && !bioFold ? bioText : authorBrief.bio}}<text wx:if="{{bioNeed && !bioFold}}" class="fold-more" catchtap="toggleBioFold">展开全文</text><text wx:if="{{bioNeed && bioFold}}" class="fold-tail-end" catchtap="toggleBioFold">收起</text></view>
+    </view>
+  </block>
+
+  <view class="quick-grid">
+    <view class="quick-item" bindtap="goPoets">
+      <view class="quick-icon xing">诗</view>
+      <view class="quick-label">按诗人找</view>
+      <view class="quick-desc">李白 · 苏轼 · 杜甫</view>
+    </view>
+    <view class="quick-item" bindtap="goFeihualing">
+      <view class="quick-icon seal-icon cao">令</view>
+      <view class="quick-label">飞花令</view>
+      <view class="quick-desc">含某字的诗句</view>
+    </view>
+    <view class="quick-item" bindtap="goPlace">
+      <view class="quick-icon place-icon xing">迹</view>
+      <view class="quick-label">诗中地</view>
+      <view class="quick-desc">诗词里的名胜</view>
+    </view>
+  </view>
+
+  <view wx:if="{{offline}}" class="offline-tip">当前网络暂不可达，正在展示精选离线诗词</view>
+
+  <view class="disclaimer">诗词内容由云寻诗整理 · 仅供参考</view>
+</view>
+

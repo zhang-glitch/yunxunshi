@@ -1,0 +1,306 @@
+/* 底部常驻操作条占位：与全站 tabBar 页同一套算法（含 iPhone 安全区）。
+   保证「补充资料」和「来源说明」能滚到操作条上方，不被常驻条永久盖住。 */
+.detail { padding: 0 28rpx 140rpx; padding-bottom: calc(140rpx + env(safe-area-inset-bottom)); }
+
+/* 意境插画头图：从 380rpx 收到 300rpx。用户喜欢这层水墨氛围，不砍掉，
+   只把「露出的一大条」收窄——原来 380rpx 高、诗笺只上叠 120rpx，
+   露出 260rpx 的画，加上渐隐空白，第一眼就是一大片空。 */
+.scene { position: relative; height: 300rpx; margin: 0 -28rpx 0; overflow: hidden; }
+.scene-img { position: absolute; width: 100%; height: 100%; left: 0; top: 0; }
+/* 与首页头图同款：前半段几乎不遮，让松枝清晰可见；只在末段收进纸色做衔接。
+   原来从上到下线性渐隐，露出的下半截被洗成一整片米色，就是「空隙太大」的来源。 */
+.scene-mask { position: absolute; width: 100%; height: 100%; left: 0; top: 0; background: linear-gradient(180deg, rgba(236,228,213,.04) 0%, rgba(236,228,213,.26) 68%, rgba(236,228,213,.82) 100%); }
+
+/* 诗笺浮到画上：头图 300rpx、诗笺上叠 150rpx，盖掉插画渐隐后那段发白的空白。
+   顶部不再有任何字段栏或眉批带——注音已迁到底部操作栏，那条为它留的 56rpx 空带
+   必须一起撤掉，否则诗题上方又空一块。现在诗题直接顶到纸的第一行。 */
+/* 从「一张卡片」退回「一层纸」：拆掉描边、三层投影、内发光和模糊——
+   这几样叠加才是「诗被装进盒子」的观感来源。只留极淡的绢纸雾透出水墨，
+   让诗句像直接写在纸上。水印与头图都保留。 */
+.poem {
+  padding: 26rpx 32rpx 28rpx; position: relative; margin-top: -150rpx;
+  background: rgba(245,239,227,.78);
+  border-radius: 8rpx;
+}
+
+/* 横排诗笺：从上到下逐句 */
+.h-body { position: relative; padding: 12rpx 0 20rpx; }
+.h-title {
+  text-align: center; font-size: 46rpx; color: var(--ink);
+  letter-spacing: 8rpx; font-weight: 500; margin-bottom: 30rpx;
+}
+/* 带序长题降级：与首页同一套分档规则，标题不再压过诗句 */
+.h-title.title-mid { font-size: 34rpx; letter-spacing: 2rpx; line-height: 1.5; margin-bottom: 18rpx; }
+.h-title.title-long { font-size: 29rpx; letter-spacing: 1rpx; line-height: 1.45; margin-bottom: 16rpx; }
+/* 行距与字距放开：诗是「写」在纸上的，不是排进格子里的。
+   原来 12rpx 行距 + 56rpx 字格把四句挤成一团，这里让每句独立透气。 */
+.h-lines { display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.h-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; }
+.h-glyph { display: flex; flex-direction: column; align-items: center; width: 60rpx; flex-shrink: 0; }
+.h-glyph.punct { width: 30rpx; }
+.h-py {
+  display: none; height: 27rpx; line-height: 27rpx;
+  /* 拼音是「标注层」，用朱砂与浓墨诗句区分；18rpx 面积小，不喧宾夺主 */
+  font-size: 18rpx; color: var(--seal); letter-spacing: 0;
+  white-space: nowrap; font-family: -apple-system, 'PingFang SC', sans-serif;
+}
+.h-lines.with-py .h-py { display: block; }
+.h-ch { font-size: 38rpx; line-height: 1.5; color: var(--ink); }
+/* 长句缩排：整首诗共用同一档，避免同一首里出现两种字号 */
+.h-line.tight .h-glyph { width: 52rpx; }
+.h-line.tight .h-glyph.punct { width: 28rpx; }
+.h-line.tight .h-ch { font-size: 32rpx; }
+.h-line.tight .h-py { font-size: 16rpx; letter-spacing: -0.5rpx; }
+.h-line.dense .h-glyph { width: 44rpx; }
+.h-line.dense .h-glyph.punct { width: 26rpx; }
+.h-line.dense .h-ch { font-size: 28rpx; }
+.h-line.dense .h-py { font-size: 15rpx; letter-spacing: -1rpx; }
+.h-lines.with-py .h-ch { margin-top: 4rpx; }
+/* 署名在标题下方：朝代·作者统一淡墨，作者名后的「他的诗 ›」是明确的入口 */
+.h-byline {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8rpx; margin-bottom: 42rpx;
+  font-size: 24rpx; color: var(--ink-2); letter-spacing: 2rpx;
+}
+.h-dot { color: var(--ink-3); flex-shrink: 0; }
+.h-author {
+  min-width: 0; color: var(--ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 作者名本身就是入口（直达诗册落诗人签）：按下转朱砂，与下方「他的诗 ›」同一去向 */
+.h-author:active { color: var(--seal); }
+/* 体裁并进署名行后，是这行里最轻的一档：21rpx + 极淡墨，
+   读起来像题跋末尾的补注，而不是一个要抢眼球的标签。 */
+.h-genre { flex-shrink: 0; color: var(--ink-3); font-size: 21rpx; }
+/* 草书「诗词」铺底：与首页同源的练字水印，整幅铺在诗题与诗句背后。
+   首页寻诗是飞白手写、笔画疏，透明度 .2；这张是整笔字体、实心面积大，
+   同样 .2 会偏浓抢字——压到 .13 才退得和首页一样安静。
+   pointer-events:none 不拦截手势。 */
+.h-watermark {
+  position: absolute; left: 0; top: 0;
+  width: 100%; height: 100%;
+  opacity: .13; z-index: 0; pointer-events: none;
+}
+.h-body > .h-title, .h-body > .h-byline, .h-body > .h-lines { position: relative; z-index: 1; }
+
+/* 底部悬浮操作片：从「贴满屏幕的直条」改成「浮在纸上的一片白笺」。
+   左右留边 + 圆角 + 极轻阴影，前后关系清楚，不再像系统工具栏把页面截断。
+   图标是一套同规格线性符号 + 小字标签：篆刻单字（读/藏/录/赠）好看却没人看得懂，
+   「录」不是复制、「赠」不是分享——可识别性优先于装饰性的假古风。
+   五等分用 flex 每格 flex:1（避免 button 自带边距让「分享」落单）。 */
+.action-bar {
+  position: fixed; left: 24rpx; right: 24rpx; bottom: 24rpx; z-index: 20;
+  bottom: calc(24rpx + constant(safe-area-inset-bottom));
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  display: flex; align-items: stretch;
+  padding: 14rpx 0;
+  background: var(--card);
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 28rpx rgba(60,50,30,.14), 0 1rpx 3rpx rgba(60,50,30,.06);
+}
+/* 每格 flex:1 + min-width:0 → 严格 1/5 等宽，不受内容长短影响；
+   图标与文字各自水平居中，五格中轴线完全对齐，热区 84rpx 高不易点空 */
+.action {
+  flex: 1; min-width: 0; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10rpx; min-height: 84rpx;
+  font-size: 21rpx; color: var(--ink-2);
+}
+/* 等间距分割：后四格带 sep 类，左边缘各一道淡竖线；格宽相等 → 四道线天然等距，
+   把一条白笺均分成五个看得见的格子。用显式类名而非兄弟选择器，避开 WXSS 兼容坑 */
+.sep::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 1rpx; height: 44rpx; background: var(--line);
+}
+.action:active { opacity: .6; }
+.action-ico { width: 40rpx; height: 40rpx; flex-shrink: 0; }
+.action-label { font-size: 21rpx; color: var(--ink-2); line-height: 1.2; }
+/* 选中态只让图标切朱砂版、文字转朱砂；文案恒定「收藏 / 赞 / 注音」，
+   不改成「已收藏」——状态已经高亮了，再改字等于把同一件事读两遍 */
+.action-label.on { color: var(--seal); }
+.action.muted, .action.muted .action-label { color: var(--ink-3); }
+.action.muted .action-ico { opacity: .45; }
+/* 分享热区：透明 button 铺满第五格，只负责触发微信分享，
+   不渲染任何视觉、不参与等分——五个 view 才能严格对齐 */
+.share-hot {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; background: transparent; border: none; opacity: 0;
+}
+.share-hot::after { border: none; }
+
+/* 读完诗的两条去路。上一版挤成靠左一串淡字、中间一个「·」，
+   既不像正文也不像入口，所以越看越怪。现在用一条右端渐隐的界行把诗句收住
+   （与列表页界行同源），再让两条入口分居左右：各自带箭头、字号提到 24rpx
+   淡墨，一眼是可点的地方，也不抢诗句。 */
+.quick-links {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24rpx; margin-top: 30rpx; padding-top: 26rpx;
+}
+.quick-links::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1rpx;
+  background: linear-gradient(90deg, var(--line) 0%, var(--line) 62%, transparent 100%);
+}
+.quick-link {
+  display: inline-flex; align-items: center; gap: 6rpx; min-width: 0;
+  font-size: 24rpx; color: var(--ink-2); letter-spacing: 1rpx;
+}
+.quick-link-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-arrow { flex-shrink: 0; font-size: 26rpx; color: var(--ink-3); }
+.quick-link:active { opacity: .6; }
+
+/* 资料区 tab 栏：横向可滚动，选中态用主题朱砂下划线。
+   右缘一道纸色渐隐：6 个 tab 在窄屏露不出第 6 个，没有提示用户不知道能滑 */
+/* 资料栏吸顶：译文/赏析读到底部也能直接切 tab。纸底铺满整行宽（负 margin 顶到屏幕两侧），
+   下滚的正文从两侧 28rpx 留白处经过时不会露出；右缘 72rpx 渐隐跟着收到内容区右边界 */
+/* 哨兵：与 .tabs-wrap 同样 28rpx 上间距、顶边重合；2rpx 高，负 margin 抵消不占布局 */
+.tabs-sentinel { height: 2rpx; margin: 28rpx 0 -30rpx; }
+.tabs-ph { height: 0; }
+.tabs-wrap {
+  position: sticky; top: 0; z-index: 15;
+  margin: 28rpx -28rpx 0; padding: 0 28rpx;
+  background: var(--paper);
+}
+/* 贴顶后改 fixed：sticky 是布局阶段算出来的，诗友补充列表追加让页面变高时 iOS 会重算一次、整条闪白；fixed 在合成层不动 */
+.tabs-wrap.stuck { position: fixed; top: 0; left: 0; right: 0; margin: 0; }
+.tabs-wrap::after {
+  content: ''; position: absolute; right: 28rpx; top: 0; bottom: 0; width: 72rpx;
+  background: linear-gradient(90deg, rgba(236,228,213,0) 0%, var(--paper) 100%);
+  pointer-events: none;
+}
+.tabs { white-space: nowrap; border-bottom: 1rpx solid var(--line); }
+.tab {
+  display: inline-block; font-size: 27rpx; color: var(--ink-3);
+  /* 收紧左右间距：6 个 tab 在常见机型首屏完整可见，窄屏仍可横向滚动 */
+  padding: 12rpx 16rpx 16rpx; position: relative;
+}
+.tab:active { opacity: .6; }
+.tab.active { color: var(--seal); font-weight: 500; }
+.tab.active::after {
+  content: ''; position: absolute; left: 16rpx; right: 16rpx; bottom: 0;
+  height: 4rpx; background: var(--seal); border-radius: 4rpx;
+}
+/* 意象标签：依附创作背景显示，胶囊样式 */
+.tag-row { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 18rpx; }
+.tag {
+  font-size: 22rpx; color: var(--wash-ink);
+  background: var(--wash); border: 1rpx solid var(--line);
+  border-radius: 20rpx; padding: 6rpx 16rpx;
+}
+.tag-ugc { color: var(--seal); border-color: var(--seal); }
+/* 诗友标签嵌在笔记卡内，比官方标签行收紧一档 */
+.tag-row-ugc { margin-top: 12rpx; }
+
+/* 资料卡：官方正文与诗友笔记分层。白底 + 细边，避免灰卡套白卡的碎裂感 */
+.info-card {
+  background: var(--card); border: 1rpx solid var(--line);
+  border-radius: 20rpx; padding: 28rpx 30rpx; margin-top: 24rpx;
+}
+/* 地图导览：跟在地点正文后的轻文字链，与「展开全文」同一视觉语言。
+   不再用 info-head 常驻空行——那个空行让所有 tab 白白让出 56rpx，
+   还把入口逼成右对齐胶囊，像悬空栏眉。只在诗中地 tab 出现。 */
+.place-map-link {
+  display: inline-flex; align-items: center; gap: 6rpx;
+  margin-top: 16rpx; font-size: 24rpx; color: var(--seal); letter-spacing: 1rpx;
+}
+.place-map-link:active { opacity: .6; }
+.info-card .fold-body { margin-top: 0; }
+/* 官方正文：无标题行，直接顶格展示；所有官方 tab（译文/赏析/注释/背景/地点）统一浓墨，
+   与诗友补充的淡墨分层。原来规则挂在 .fold-note 上，只有译文/赏析吃到浓墨，
+   注释/背景/地点退回淡墨，官方内容自己分成了两档墨色 */
+.official-body .fold-body { color: var(--ink); margin-top: 0; }
+/* 官方与补充都缺失：只有一句提示，点击进入补充页 */
+.empty-slot { margin-top: 14rpx; font-size: 26rpx; color: var(--ink-3); line-height: 1.7; }
+.empty-slot:active { color: var(--seal); }
+
+/* 诗友补充：文字居中，左右等长细线，不用竖条和评论区皮 */
+.ugc-section-head {
+  display: flex; align-items: center; gap: 16rpx;
+  margin: 32rpx 0 16rpx;
+}
+.ugc-section-title { font-size: 25rpx; color: var(--ink); letter-spacing: 1rpx; flex-shrink: 0; }
+.ugc-section-line { flex: 1; height: 1rpx; background: var(--line); }
+/* 列表末尾哨兵：本身不可见，只作为 IntersectionObserver 的观察锚点，
+   让「加载更多」跟着列表走，而不是跟着整页底部走 */
+.ugc-sentinel { height: 1rpx; }
+/* 诗友补充加载态已回归全站统一：列表底部用 .ui-loading-inline 圆环横排「加载中…」。
+   原淡字 .ugc-loading-hint 是「切 tab 正文已显示、下方空转」场景的产物，
+   第 69 节直接用概览数据渲染后该场景已消失，触底加载不该再沿用淡字。 */
+/* 页边笔记，不是评论区：与资料卡同源纸面，条目之间只用一道淡线分隔。
+   不再套灰底圆角卡 + 左侧朱砂竖线——白卡里再套三张灰卡会碎成三块砖，
+   和「官方=正文、诗友补充=页边笔记，靠墨色/分隔线分层、不靠堆色」的定稿相反。 */
+.ugc-item {
+  padding: 22rpx 0 24rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+.ugc-primary { margin-top: 16rpx; }
+/* 落款行：一枚小印 + 作者 + 时间。头像不是装饰，是「谁写的」锚点——
+   三条补充连成一页时没有它，就像系统生成的三段文本，分不清归属。
+   不用原来 30rpx 灰圆占位符：放大到 44rpx、淡墨染底 + 宋体首字 + 极淡描边，
+   像题跋旁的一枚小印，安静但认得出是人写的。与 contributions 列表页同一套。 */
+.ugc-meta { display: flex; align-items: center; gap: 10rpx; }
+.ugc-avatar {
+  width: 44rpx; height: 44rpx; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--wash); border: 1rpx solid var(--line);
+  color: var(--ink-2); font-family: 'Songti SC', 'STSong', serif;
+  font-size: 22rpx; line-height: 1;
+}
+.ugc-author {
+  min-width: 0; font-size: 21rpx; color: var(--ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ugc-dot { font-size: 19rpx; color: var(--ink-3); }
+.ugc-time { flex-shrink: 0; font-size: 19rpx; color: var(--ink-3); }
+/* 赞/收藏是功能，保留；但退到右下角、不再独占一行靠左招手。
+   热区上下各加 12rpx（负 margin 抵消，不改布局）：26rpx 图标本体太小，真机容易点空 */
+.ugc-actions { display: flex; align-items: center; justify-content: flex-end; gap: 24rpx; margin-top: 12rpx; }
+.ugc-btn {
+  display: inline-flex; align-items: center; gap: 6rpx;
+  font-size: 21rpx; color: var(--ink-3); padding: 16rpx 0; margin: -12rpx 0;
+}
+.ugc-btn-ico { width: 26rpx; height: 26rpx; flex-shrink: 0; }
+/* 图标的 on 版本身就是朱砂，文字再转朱砂即可；不再对 image 设 color（无效） */
+.ugc-btn.on { color: var(--seal); }
+.ugc-btn:active { opacity: .6; }
+
+/* 触底加载状态 */
+.list-end { text-align: center; font-size: 21rpx; color: var(--ink-3); padding: 20rpx 0 8rpx; }
+
+.source { text-align: center; font-size: 20rpx; color: var(--ink-3); margin-top: 36rpx; }
+
+/* 补齐入口降级：从朱砂实底全宽按钮改为页脚一行淡字，和寻句页页脚同一套语言。
+   全站唯一的重色留给印章/选中态，不给次要操作招手；＋号点一下朱砂提示可点。 */
+.contribute-entry {
+  display: flex; align-items: center; justify-content: center; gap: 8rpx;
+  font-size: 24rpx; color: var(--ink-2); letter-spacing: 1rpx;
+  margin-top: 40rpx; padding: 20rpx 0;
+  border-top: 1rpx solid var(--line);
+}
+.contribute-plus { color: var(--seal); font-size: 26rpx; line-height: 1; }
+.contribute-entry:active { opacity: .6; }
+
+/* 卡片折叠：收起态截断 3 行，是否溢出由 JS 量真实高度决定，短文本不截断也不给按钮。
+   关键：收起态用 float 占位把「…展开全文」推到第 3 行末尾，正文环绕按钮排布，一个字都不被盖住；
+   不再用 absolute + 渐变遮罩（那会把按钮压在文字上）。pre-wrap 保留原文换行，测量与显示一致。 */
+.fold-body {
+  font-size: 26rpx; line-height: 1.75; color: var(--ink-2); margin-top: 16rpx;
+  white-space: pre-wrap;
+}
+.fold-note { font-size: 28rpx; line-height: 1.85; }
+.fold-ugc { white-space: pre-wrap; }
+/* UGC 正文与上方头像行保持间距（.info-card .fold-body 已归零，这里单独恢复） */
+.ugc-item .fold-body { margin-top: 14rpx; }
+.fold-clamp { max-height: 137rpx; overflow: hidden; }
+/* 译文字号更大（28rpx），3 行需要更高，单独覆盖 */
+.fold-note.fold-clamp { max-height: 156rpx; }
+/* 收起态文本由 JS 按行宽截断，末尾自带省略号紧贴正文；按钮作为普通文字紧跟其后。
+   字号与正文完全一致（继承父级 26rpx / note 28rpx），不浮动、不覆盖、无额外空白。 */
+.fold-more, .fold-tail-end { color: var(--seal); font-size: inherit; line-height: inherit; position: relative; }
+/* 只有按钮文字可触发折叠：热区仅上下外扩方便手指点击，不向左扩，避免盖住正文末尾误触 */
+.fold-more::after, .fold-tail-end::after {
+  content: ""; position: absolute; left: 0; right: 0; top: -10rpx; bottom: -10rpx;
+}
+.fold-more { margin-left: 4rpx; }
+.fold-tail-end { margin-left: 8rpx; }
+.fold-more:active, .fold-tail-end:active { opacity: .6; }

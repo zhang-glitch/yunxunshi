@@ -1,0 +1,754 @@
+.index {
+  padding: 0 28rpx 140rpx;
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
+}
+
+/* 水墨头图：全出血铺满，诗笺负 margin 上叠画的下三分之一。
+   头图已重裁：取原图 y300~940 段，顶部约 200px（≈240rpx）是干净绢面 + 右上月亮，松枝从 y≈220px 起。
+   题头落在绢面上、不压枝：之前几版要么题字撞松枝看不清，要么铺纸色带把画盖掉——这次靠裁图把画的重心下移来腾位。
+   注意：小程序 image 的 mode="aspectFill" 强制居中裁切，CSS object-position 不生效，别指望它挪焦点。 */
+.hero {
+  position: relative;
+  height: 640rpx;
+  margin: 0 -28rpx;
+  overflow: hidden;
+}
+.hero-img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+}
+.hero-mask {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(236, 228, 213, 0.12) 0%,
+    rgba(236, 228, 213, 0.3) 68%,
+    rgba(236, 228, 213, 0.78) 100%
+  );
+}
+/* 题头行：左搜索方块 · 居中三行题头 · 右飞花令朱印。
+   两侧方块等宽（88rpx）把中间顶回正中——原「繁」胶囊下线后右侧空着，这枚朱印既补回平衡，又是飞花令入口。
+   整行落在干净绢面上（底约 146rpx，松枝 218rpx 才起），不压枝、不盖画、不铺任何底 */
+.hero-top {
+  position: absolute;
+  left: 28rpx;
+  right: 28rpx;
+  top: 24rpx;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.hero-head {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+/* 居中 + 字距：末字右侧多出一个字距会把视觉中心拉偏，用 text-indent 补回。
+   字距从 12rpx 收到 9rpx：三个字拉开到几乎不成句，缩小后「云寻诗」才是一个整体词，
+   而不是三枚等距落款的字。颜色不去纯黑，用 #2f2b25 带一点暖，压在绢褐上不发青 */
+.hero-brand {
+  font-size: 52rpx;
+  line-height: 56rpx;
+  color: #2f2b25;
+  letter-spacing: 9rpx;
+  text-indent: 9rpx;
+}
+/* 饰线不用金（金落在这张绢面上像描边贴纸）：两段墨色向外渐隐的短线夹一枚朱砂菱珠。
+   墨 + 朱砂是这个 App 仅有的两支颜料，比金线更贴水墨本体，也压得住深一点的绢色背景。
+   线拉到 108rpx、透明度收到 .55：短而浓的线会把「云寻诗」切成上下两段，细长渐隐才只是分隔 */
+.hero-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  height: 12rpx;
+  margin-top: 9rpx;
+}
+.hero-divider-line {
+  width: 108rpx;
+  height: 2rpx;
+}
+.hero-divider-line.l {
+  background: linear-gradient(
+    90deg,
+    rgba(51, 48, 42, 0) 0%,
+    rgba(51, 48, 42, 0.55) 100%
+  );
+}
+.hero-divider-line.r {
+  background: linear-gradient(
+    90deg,
+    rgba(51, 48, 42, 0.55) 0%,
+    rgba(51, 48, 42, 0) 100%
+  );
+}
+.hero-divider-gem {
+  width: 9rpx;
+  height: 9rpx;
+  background: var(--seal);
+  border-radius: 1rpx;
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 1rpx rgba(245, 239, 227, 0.45);
+}
+/* 日期用浓墨：淡墨 #6b655b 在绢面上对比只有 2:1，读不清。
+   但也不必和品牌一个黑度——降到 66% 墨，落款就退到副题位置，不再跟「云寻诗」抢眼 */
+.hero-today {
+  margin-top: 12rpx;
+  font-size: 21rpx;
+  line-height: 25rpx;
+  color: rgba(51, 48, 42, 0.66);
+  letter-spacing: 2rpx;
+  text-indent: 2rpx;
+}
+/* 两侧方块：88rpx 见方、同圆角。白方 = 搜索入口；朱印 = 飞花令（与下方三宫格「令」字印同源）。
+   方块是整块头区唯一的实心面，颜色一白就跳成贴纸：#f5efe3 降到 92% 且偏暖一档，落在绢褐上像一方压过纸的宣白 */
+.hero-btn {
+  width: 88rpx;
+  height: 88rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 14rpx rgba(60, 44, 26, 0.16);
+}
+.hero-btn:active {
+  opacity: 0.7;
+}
+.hero-btn.search {
+  background: rgba(236, 227, 211, 0.95);
+  border: 1rpx solid rgba(176, 158, 126, 0.6);
+}
+/* 放大镜不靠字体图标：CSS 画，圆环 + 右下斜柄，各机一致 */
+.hero-mag {
+  position: relative;
+  width: 28rpx;
+  height: 28rpx;
+  border: 3rpx solid var(--ink-2);
+  border-radius: 50%;
+}
+.hero-mag::after {
+  content: "";
+  position: absolute;
+  width: 15rpx;
+  height: 3rpx;
+  right: -10rpx;
+  bottom: -5rpx;
+  background: var(--ink-2);
+  border-radius: 2rpx;
+  transform: rotate(45deg);
+}
+/* 朱印：正红满涂太像「按钮」，压一层暖影 + 内圈 1rpx 浅纸色，收成一方落印的边。
+   「令」字缩到 42rpx，四周留出印泥白，才不像字贴在红块上 */
+.hero-btn.seal {
+  background: var(--seal);
+  box-shadow:
+    0 4rpx 14rpx rgba(74, 30, 22, 0.22),
+    inset 0 0 0 1rpx rgba(245, 239, 227, 0.16);
+}
+.hero-btn-seal {
+  font-size: 42rpx;
+  line-height: 1;
+  color: var(--card);
+}
+/* 库容：题头与诗卡之间那一段绢面，上下间距居中（题头底 138rpx / 诗卡顶 230rpx，中点 184rpx，行盒 34rpx → 顶 167rpx）。
+   排版沿用 560a236 版：宋体数字 30rpx、量词 20rpx、按基线对齐，数字先跳出来。
+   颜色换了一档：正红朱砂在赭石上只有 2:1，取陈年印泥的 #5a2119（同血统、深一档）才压得住这张绢；
+   分隔点原是金色，落在赭石里等于消失，改淡墨 */
+.hero-stats {
+  position: absolute;
+  left: 28rpx;
+  right: 28rpx;
+  top: 167rpx;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 20rpx;
+  line-height: 34rpx;
+}
+.hstat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6rpx;
+}
+.hstat-num {
+  font-family: 'Songti SC', 'STSong', serif;
+  font-size: 30rpx;
+  color: #5a2119;
+  letter-spacing: 1rpx;
+}
+.hstat-unit {
+  font-size: 20rpx;
+  color: rgba(51, 48, 42, 0.72);
+}
+.hstat-sep {
+  font-size: 22rpx;
+  color: rgba(51, 48, 42, 0.4);
+}
+/* 首次进入的轻扫提示：诗笺右上角一行淡墨小字，3 秒后淡出 */
+.gesture-hint {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: var(--ink-3);
+  letter-spacing: 2rpx;
+  animation: hint-in 0.5s ease-out both;
+}
+.gesture-hint.hide {
+  animation: hint-out 0.6s ease-in both;
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateX(16rpx);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hint-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 横排诗笺：从上到下逐句，一屏一诗 */
+.scroll {
+  /* 半透明绢纸：让头图水墨从卡背透上来，和上方裸画连成一体；诗句仍压在实色字层上可读。
+     顶上 1/4 略实（.94→.86）：栏眉落在这张画最深的赭石处，纯 .82 时「今日一诗」会陷进石头纹理里 */
+  background: linear-gradient(
+    180deg,
+    rgba(245, 239, 227, 0.94) 0%,
+    rgba(245, 239, 227, 0.86) 26%,
+    rgba(245, 239, 227, 0.82) 100%
+  );
+  border: 1rpx solid rgba(176, 158, 126, 0.5);
+  border-radius: 12rpx;
+  padding: 32rpx 30rpx;
+  min-height: 520rpx;
+  position: relative;
+  z-index: 2;
+  /* 纵向 flex：min-height 多出来的高度不堆在动作条下方，而是交给 .h-body 去均分（见下） */
+  display: flex;
+  flex-direction: column;
+  /* 诗卡压进头图 410rpx（顶边落在 230rpx）：题头三层（含库容落款）底边约 190rpx，只留 40rpx 喘息。
+     再深一档会把松枝与月挤没，整块头图只剩一条褐色带子；改这段会连带影响诗文首屏行数，
+     靠负数大小微调，不动 hero 高度（hero 保持 640rpx，头图比例 1:1 不二次裁切）。 */
+  margin-top: -410rpx;
+  box-shadow:
+    0 6rpx 0 rgba(200, 185, 158, 0.22),
+    0 20rpx 48rpx rgba(60, 50, 30, 0.14),
+    inset 0 0 60rpx rgba(245, 239, 227, 0.35);
+  /* 不加 backdrop-filter：安卓低版本直接忽略，同页搜索托盘也没用，两种「纸」质感会不一致 */
+}
+/* 栏眉只放「今日一诗」四个字：不塞换诗按钮，也不塞手势文字提示，
+   安静地退到诗句后面。手势靠用户自然滑动发现，不需要招手。 */
+.scroll-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+  min-height: 40rpx;
+}
+.poem-label {
+  font-size: 22rpx;
+  color: var(--ink-2);
+  letter-spacing: 4rpx;
+}
+
+/* 诗笺动作条：等分三格，线性图标 + 小字，与详情页底部操作栏同源。
+   去掉金线方框——方框会把「读诗的三个动作」做成一条工具栏，抢诗句的戏 */
+.card-actions {
+  display: flex;
+  margin-top: 12rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid var(--line);
+}
+.tag-item {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  min-height: 84rpx;
+}
+/* 后两格左缘各一道淡竖线：三格等宽，两道线天然等距，和详情页底栏同一套语言 */
+.tag-item.sep::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rpx;
+  height: 44rpx;
+  background: var(--line);
+}
+.tag-ico {
+  width: 40rpx;
+  height: 40rpx;
+  flex-shrink: 0;
+}
+.tag-label {
+  font-size: 21rpx;
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+.tag-item.on .tag-label {
+  color: var(--seal);
+}
+.tag-item.disabled {
+  opacity: 0.45;
+}
+.tag-item:active {
+  opacity: 0.6;
+}
+
+.h-body {
+  position: relative;
+  padding: 8rpx 0 16rpx;
+  /* 吃掉 .scroll min-height 的余量并让诗文在余量里垂直居中：
+     短诗（如四句二十字的绝句）剩余空间平分到标题上方与末句下方，
+     不再全部积在动作条底下形成一块空白；长诗超出 min-height 时 flex:1 不起作用，排版不变 */
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* 草书「寻诗」铺底题字：替代原右下角印章与右侧贴纸。
+   整幅铺在诗词区背后，低透明度退到背景层，不抢诗句；pointer-events:none 不拦截整卡点击。
+   不用 mask-image：小程序 WebView 支持不稳定，低透明度已足够柔和 */
+.h-watermark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.2;
+  z-index: 0;
+  pointer-events: none;
+}
+/* 文字层与水印分层：动画只作用于文字，纸（卡面 + 水印）始终不动。
+   换诗不是翻页，是同一张纸上换一行字——连续滑十次也不会晃眼 */
+.h-content {
+  position: relative;
+  z-index: 1;
+}
+.h-content.phase-out.dir-next {
+  animation: swap-out-next 0.17s ease-in both;
+}
+.h-content.phase-out.dir-prev {
+  animation: swap-out-prev 0.17s ease-in both;
+}
+.h-content.phase-in.dir-next {
+  animation: swap-in-next 0.26s ease-out both;
+}
+.h-content.phase-in.dir-prev {
+  animation: swap-in-prev 0.26s ease-out both;
+}
+/* 位移用 px 而非 rpx：transform 里的 rpx 在部分基础库解析不稳 */
+@keyframes swap-out-next {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@keyframes swap-out-prev {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes swap-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes swap-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.h-title {
+  text-align: center;
+  font-size: 38rpx;
+  color: var(--ink);
+  letter-spacing: 6rpx;
+  font-weight: 500;
+  margin-bottom: 10rpx;
+}
+/* 带序长题降级：字号/字距/行高同步收紧，不截断，让诗句重回主角 */
+.h-title.title-mid {
+  font-size: 31rpx;
+  letter-spacing: 2rpx;
+  line-height: 1.5;
+}
+.h-title.title-long {
+  font-size: 27rpx;
+  letter-spacing: 1rpx;
+  line-height: 1.45;
+  margin-bottom: 8rpx;
+}
+.h-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+.h-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+}
+/* 每个字格：拼音在上、汉字在下，逐字对齐（格宽按最长拼音「chuáng」6 字母留足） */
+.h-glyph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 56rpx;
+  flex-shrink: 0;
+}
+.h-glyph.punct {
+  width: 28rpx;
+}
+.h-py {
+  display: none;
+  height: 27rpx;
+  line-height: 27rpx;
+  font-size: 18rpx;
+  color: var(--seal);
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-family: -apple-system, "PingFang SC", sans-serif;
+}
+.h-lines.with-py .h-py {
+  display: block;
+}
+.h-ch {
+  font-size: 34rpx;
+  line-height: 1.45;
+  color: var(--ink);
+}
+/* 长句缩排：整首诗共用同一档，避免同一首里出现两种字号 */
+.h-line.tight .h-glyph {
+  width: 48rpx;
+}
+.h-line.tight .h-glyph.punct {
+  width: 28rpx;
+}
+.h-line.tight .h-ch {
+  font-size: 30rpx;
+}
+.h-line.tight .h-py {
+  font-size: 16rpx;
+  letter-spacing: -0.5rpx;
+}
+.h-line.dense .h-glyph {
+  width: 40rpx;
+}
+.h-line.dense .h-glyph.punct {
+  width: 24rpx;
+}
+.h-line.dense .h-ch {
+  font-size: 27rpx;
+}
+.h-line.dense .h-py {
+  font-size: 15rpx;
+  letter-spacing: -1rpx;
+}
+.h-lines.with-py .h-ch {
+  margin-top: 4rpx;
+}
+/* 标题下方署名：位置与详情页一致，字号比诗句小一档 */
+.h-byline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin-bottom: 18rpx;
+  font-size: 23rpx;
+  color: var(--ink-2);
+  letter-spacing: 2rpx;
+}
+.h-dynasty,
+.h-author {
+  min-width: 0;
+}
+.h-dot {
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+/* 署名里的作者名可点 → 诗册落诗人签（与详情页同一手势）；热区用透明 ::after 外扩，视觉不变 */
+.h-author {
+  position: relative;
+}
+.h-author::after {
+  content: "";
+  position: absolute;
+  left: -8rpx;
+  right: -8rpx;
+  top: -16rpx;
+  bottom: -16rpx;
+}
+.h-author:active {
+  color: var(--seal);
+}
+/* 作者信息卡：坐在平铺纸上、背后没有画，用实色纸——半透明在这里只会让卡和纸糊在一起。
+   左侧朱砂竖线做锚点 */
+/* 诗人卡：去掉外框线只留左侧朱砂竖条——卡片本来就比诗卡轻一级，描边让它看起来像个表单控件；
+   纸色底 + 一道竖条足够划出边界，与详情页官方资料区同一语言 */
+.author-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: 12rpx;
+  padding: 26rpx 28rpx 26rpx 34rpx;
+  margin-top: 20rpx;
+}
+.author-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 26rpx;
+  bottom: 26rpx;
+  width: 4rpx;
+  background: var(--seal);
+  border-radius: 2rpx;
+  z-index: 1;
+}
+/* 草书「诗人」铺底：整卡居中、字面缩小、透明度 8%，比诗卡「寻诗」更淡（作者卡面积小，同透明度会显得更抢眼）；不拦截点击 */
+.author-watermark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.08;
+  z-index: 0;
+  pointer-events: none;
+}
+.author-line {
+  display: flex;
+  align-items: baseline;
+  gap: 14rpx;
+  margin-bottom: 10rpx;
+  position: relative;
+  z-index: 1;
+}
+/* 「他的诗 ›」是这张卡唯一的跳转入口：正文是阅读内容，不该整卡可点误触。
+   热区用透明 ::after 上下左右外扩，保证手指好点又不盖住小传正文 */
+.author-more {
+  position: relative;
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 24rpx;
+  color: var(--seal);
+  letter-spacing: 1rpx;
+  padding: 8rpx 0 8rpx 16rpx;
+}
+.author-more::after {
+  content: "";
+  position: absolute;
+  left: 8rpx;
+  right: -12rpx;
+  top: 0;
+  bottom: 0;
+}
+.author-more:active {
+  opacity: 0.55;
+}
+.author-name {
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 32rpx;
+  color: var(--ink);
+}
+.author-years {
+  font-size: 22rpx;
+  color: var(--ink-3);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 小传正文：字号 / 行距 / 墨色与详情页 .fold-body 一致；三行折叠的截断与按钮规则见 detail.wxss 同名类 */
+.author-bio {
+  font-size: 26rpx;
+  line-height: 1.75;
+  color: var(--ink-2);
+  position: relative;
+  z-index: 1;
+  white-space: pre-wrap;
+}
+.fold-more,
+.fold-tail-end {
+  color: var(--seal);
+  font-size: inherit;
+  line-height: inherit;
+  position: relative;
+}
+/* 热区仅上下外扩方便手指点击，不向左扩，避免盖住正文末尾误触 */
+.fold-more::after,
+.fold-tail-end::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10rpx;
+  bottom: -10rpx;
+}
+.fold-more {
+  margin-left: 4rpx;
+}
+.fold-tail-end {
+  margin-left: 8rpx;
+}
+.fold-more:active,
+.fold-tail-end:active {
+  opacity: 0.6;
+}
+
+.loading-card {
+  min-height: 400rpx;
+}
+.skeleton-line {
+  height: 28rpx;
+  background: var(--wash);
+  border-radius: 8rpx;
+  margin-bottom: 24rpx;
+  animation: pulse 1.2s infinite;
+}
+.w60 {
+  width: 60%;
+}
+.w90 {
+  width: 90%;
+}
+.w80 {
+  width: 80%;
+}
+.w70 {
+  width: 70%;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.error-card {
+  text-align: center;
+  padding: 60rpx 28rpx;
+}
+.error-text {
+  color: var(--ink-2);
+  display: block;
+  margin-bottom: 24rpx;
+}
+.retry {
+  margin: 0 auto;
+}
+
+.quick-grid {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+.quick-item {
+  flex: 1;
+  background: var(--card);
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  padding: 26rpx 12rpx;
+  text-align: center;
+}
+.quick-item:active {
+  background: var(--wash);
+}
+/* 三个入口图标统一灰绿，只给「飞花令」朱砂——它是玩法入口，其余两个是浏览入口 */
+.quick-icon {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 12rpx;
+  margin: 0 auto 14rpx;
+  background: var(--wash);
+  color: var(--wash-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
+  font-family: "Songti SC", serif;
+}
+.quick-icon.xing {
+  font-size: 38rpx;
+}
+.quick-icon.cao {
+  font-size: 44rpx;
+}
+.seal-icon {
+  color: var(--seal);
+}
+.quick-label {
+  font-size: 28rpx;
+  color: var(--ink);
+}
+.quick-desc {
+  font-size: 22rpx;
+  color: var(--ink-3);
+  margin-top: 6rpx;
+}
+
+.offline-tip {
+  margin-top: 32rpx;
+  padding: 16rpx 20rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--wash-ink);
+  letter-spacing: 1rpx;
+  background: var(--wash);
+  border: 1rpx dashed var(--line);
+  border-radius: 12rpx;
+}
+.disclaimer {
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--ink-3);
+}

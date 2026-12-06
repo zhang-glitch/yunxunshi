@@ -1,0 +1,44 @@
+# ============ 公开仓纪律 ============
+# 本仓库只分发「代码」。诗词数据、服务器配置、私有凭证一律不进 git。
+# 下面所有条目即使存在于工作目录，也绝不会被 git add / commit / push。
+
+# --- 依赖与构建产物 ---
+node_modules/
+dist/
+*.tsbuildinfo
+
+# --- 本地环境与密钥 ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# --- 本地真机 IP（私有，只在本机存在）---
+miniprogram/services/lan-ip.local.js
+
+# --- 诗词数据（原始数据 / 本地缓存 / 数据库文件）---
+backend/data/
+backend/.data/
+*.db
+
+# --- 上线部署脚本与手册（含服务器 IP / 密码 / 内部流程，仅本地留存）---
+deploy/
+
+# --- 开发期一次性脚本（导入 / 更新 / 启动，不属产品代码）---
+backend/scripts/
+
+# --- 日志 ---
+*.log
+
+# --- 编辑器 / 系统 ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- 微信开发者工具本地私有配置（真实 AppID）---
+# 工具打开项目时会把真实 AppID 写回 project.config.json，故本地文件不提交；
+# 公开仓只提交 project.config.example.json（占位 touristappid）。
+project.config.json
+project.private.config.json

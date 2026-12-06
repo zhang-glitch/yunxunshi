@@ -1,0 +1,100 @@
+<view class="page place-page">
+  <view class="scroll-head">
+    <image class="scroll-head-img" src="/images/head-place.jpg" mode="aspectFill" />
+    <view class="scroll-head-mask"></view>
+    <view class="scroll-head-inner">
+      <view class="scroll-head-title">诗中地</view>
+      <view class="scroll-head-sub">跟着诗词，走一遍名山大川</view>
+    </view>
+  </view>
+
+  <!-- 搜索地点：吸顶（滚到诗词列表中段随时换地点）；地图太高不吸。
+       整块压进头图 52rpx 且满幅铺底，头图滚出后由 .stuck 切整块纸色。
+       联想列表是浮层（绝对定位盖在地图上），不再把地图往下挤 -->
+  <!-- 哨兵：顶边与搜索区重合，它一滚出顶部 = 搜索区正好贴顶（机制见 utils/sticky.js） -->
+  <view class="search-sentinel"></view>
+  <!-- 占位：搜索区切成 fixed 后补上它原来的高度，下方内容不蹿 -->
+  <view wx:if="{{stuck}}" class="search-ph" style="height: {{barH}}px"></view>
+  <view class="search-zone {{stuck ? 'stuck' : ''}}">
+    <view class="search-bar {{inputFocused ? 'focused' : ''}}">
+      <input
+        class="search-input {{inputFocused ? 'focused' : ''}}"
+        value="{{searchKey}}"
+        placeholder="搜地点或城市，如 西湖 / 杭州"
+        confirm-type="search"
+        bindinput="onSearchInput"
+        bindfocus="onFocus"
+        bindblur="onBlur"
+        bindconfirm="onSearchConfirm"
+      />
+      <view wx:if="{{searchKey}}" class="search-clear" catchtap="clearSearch">×</view>
+    </view>
+    <view wx:if="{{suggestions.length}}" class="sug-list">
+      <view
+        wx:for="{{suggestions}}" wx:key="id"
+        class="sug-item" bindtap="onSuggestionTap" data-id="{{item.id}}"
+      >
+        <text class="sug-name">{{item.name}}</text>
+        <text class="sug-city">{{item.city}}</text>
+        <text class="sug-count">{{item.poemCount}} 首</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="map-wrap {{selected ? 'compact' : ''}}">
+    <map
+      id="placeMap"
+      class="place-map"
+      latitude="{{center.latitude}}"
+      longitude="{{center.longitude}}"
+      scale="{{scale}}"
+      markers="{{markers}}"
+      bindmarkertap="onMarkerTap"
+      show-location="{{false}}"
+      enable-poi="{{false}}"
+    ></map>
+    <!-- 宣纸蒙层：把腾讯默认蓝绿底图染成暖褐古风调，pointer-events 不拦截地图手势 -->
+    <view class="map-tint"></view>
+    <view wx:if="{{loading}}" class="map-loading"><view class="ui-loading"><view class="ui-ring"></view><text class="ui-loading-txt">地点加载中…</text></view></view>
+    <view class="map-tip">
+      <block wx:if="{{selected}}">已选 <text class="tip-name">{{selected.name}}</text>，下方列出该地点诗词</block>
+      <block wx:elif="{{places.length}}">点地图标记或上方搜索地点</block>
+      <block wx:else>地点数据暂未加载，请稍后重试</block>
+    </view>
+    <!-- 选中地点后地图收缩让位给诗词列表；想再总览全图点这里 -->
+    <view wx:if="{{selected}}" class="map-reset" catchtap="resetMap">回到全景</view>
+  </view>
+
+  <view class="list-panel">
+    <view class="list-head">
+      <view class="list-title title-serif">{{listTitle}}</view>
+      <view wx:if="{{poemTotal > 0}}" class="list-count">{{poemTotal}} 首</view>
+    </view>
+    <view wx:if="{{listLoading && !poemList.length}}" class="ui-loading ui-loading-full"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+    <view wx:elif="{{listLoading}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+    <view wx:elif="{{poemList.length}}" class="poem-list">
+      <view
+        wx:for="{{poemList}}" wx:key="id" wx:for-index="idx"
+        class="plain-row {{poemList.length - idx > 1 ? 'has-sep' : ''}}" bindtap="goDetail" data-id="{{item.id}}"
+      >
+        <view class="between">
+          <text class="i-title title-serif">{{item.title}}</text>
+          <text class="i-type">{{item.type.name}}</text>
+        </view>
+        <view class="i-content title-serif">{{item.content[0]}}{{item.content.length > 1 ? '…' : ''}}</view>
+        <view class="i-meta">{{item.dynasty.name}} · {{item.author.name}}</view>
+      </view>
+    </view>
+    <!-- 空态走全站 .empty：主句 + 提示 + 朱砂虚线 cta（回全景重新挑地点） -->
+    <view wx:else class="empty">
+      <text>这个地点还没有收录诗词</text>
+      <text class="hint">换一个地点，或回到全景再挑</text>
+      <view class="cta" bindtap="resetMap">回到全景</view>
+    </view>
+    <view wx:if="{{poemList.length && loadingMore}}" class="ui-loading ui-loading-inline"><view class="ui-ring"></view><text class="ui-loading-txt">加载中…</text></view>
+    <view wx:elif="{{poemList.length && noMore}}" class="list-end">已加载全部 · 共 {{poemTotal}} 首</view>
+  </view>
+
+  <view class="foot-note">地点坐标为公共地理数据，仅供参考 · 补充请到诗词详情页发起</view>
+</view>
+

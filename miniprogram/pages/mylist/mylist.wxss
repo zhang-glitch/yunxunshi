@@ -1,0 +1,31 @@
+.mylist { padding-bottom: 60rpx; padding-bottom: calc(60rpx + env(safe-area-inset-bottom)); }
+
+/* 顶部只留一行淡墨元信息：左「共 n 首」、右「清空记录」。
+   原生导航栏已有页面标题，页面内不再重复一个大标题，首屏多看到一条诗。 */
+.list-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  min-height: 24rpx; padding: 4rpx 4rpx 22rpx;
+}
+.list-count, .clear-row { font-size: 22rpx; color: var(--ink-3); }
+.clear-row:active { color: var(--seal); }
+/* 「长按可移除」只是提示，不可点 */
+.clear-row.static { opacity: .8; }
+
+/* 收藏/浏览记录没有诗句，诗题由 .plain-row.row-fav 单独拉回大字；
+   移除与落款收在同一水平带、退到最淡，右侧不再形成一列抢眼的重复汉字。 */
+.between { display: flex; align-items: flex-end; }
+.i-main { flex: 1; min-width: 0; }
+.i-title, .i-meta {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.i-time {
+  flex-shrink: 0; font-size: 22rpx; color: var(--ink-3);
+  padding-bottom: 16rpx;  /* 与落款行同基线 */
+}
+
+/* 空态走全局 .empty / .empty .hint */
+
+.list-end { text-align: center; color: var(--ink-3); font-size: 23rpx; padding: 28rpx 0; }
+.list-end.err { color: var(--seal); }
+/* 空列表加载失败：与加载态同位置居中的「点击重试」副提示 */
+.ui-loading-full .retry-hint { font-size: 22rpx; color: var(--seal); margin-top: -8rpx; }

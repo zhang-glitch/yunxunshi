@@ -1,0 +1,45 @@
+.tabbar {
+  display: flex;
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  /* 页面内容区已留 env(safe-area-inset-bottom)，tabBar 自身也要留，
+     否则全面屏上标签会被 Home Indicator 压住；旧机型忽略第二条声明 */
+  height: 128rpx;
+  height: calc(128rpx + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  background: #f4efe4;                 /* 宣纸底，与页面纸色相承 */
+  border-top: 1rpx solid #ded5c3;
+  z-index: 1000;
+}
+/* 弹层打开时隐藏：自定义 tabBar 是覆盖层，z-index 比页面高，会盖住底部按钮 */
+.tabbar-hidden { display: none; }
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+}
+/* 按压反馈与全站统一为「染一层淡墨」：原来整枚印章 opacity 变淡，像图标被抹掉 */
+.tab-hover { background: #e6e1d3; }
+
+/* 篆刻印：静=墨色朱文，动=陈年朱砂白文。图片自带残边飞白质感 */
+.seal {
+  width: 52rpx;
+  height: 52rpx;
+  display: block;
+  transition: opacity .2s ease;
+}
+/* 极简古风标签：宋体小字、字距拉开，仅点功能不重复印章字 */
+.label {
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+  color: #6b655b;
+  line-height: 1;
+}
+.label.on {
+  color: #8a3428;
+}

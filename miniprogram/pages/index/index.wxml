@@ -125,5 +125,8 @@
   <view wx:if="{{offline}}" class="offline-tip">当前网络暂不可达，正在展示精选离线诗词</view>
 
   <view class="disclaimer">诗词内容由云寻诗整理 · 仅供参考</view>
+
+  <!-- 首次进入自动弹一次的公众号二维码（会话级，flag 在 app.globalData，见 index.js onShow） -->
+  <qr-modal show="{{qrModal}}" bind:close="closeQrModal" />
 </view>
 

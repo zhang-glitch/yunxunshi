@@ -1,0 +1,14 @@
+<!-- 公众号二维码弹层：纯二维码纸片 + 吊线 + 关闭钮，无其他文案。
+     纸片白底保证微信长按识别；关闭钮 88rpx 热区、64rpx 可见圆钮，叉号用两根线画。
+     show=false 时不渲染；关闭时组件内部先播 leaving 退场，再 triggerEvent('close') 通知外部清状态。 -->
+<view wx:if="{{show}}" class="qr-mask {{leaving ? 'leaving' : ''}}" catchtouchmove="noop" bindtap="requestClose">
+  <view class="about-panel" catchtap="noop">
+    <view class="about-qr-card">
+      <image class="about-qr" src="/images/gzh-qr-code.jpg" mode="widthFix" show-menu-by-longpress="true" />
+    </view>
+    <view class="about-stem"></view>
+    <view class="about-close-hit" bindtap="requestClose" aria-role="button" aria-label="关闭">
+      <view class="about-close"></view>
+    </view>
+  </view>
+</view>

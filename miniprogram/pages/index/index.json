@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "云寻诗 · 每日一诗",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "qr-modal": "/components/qr-modal/index"
+  }
 }

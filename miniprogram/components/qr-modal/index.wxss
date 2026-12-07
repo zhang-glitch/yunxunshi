@@ -1,0 +1,58 @@
+/* 关于作者弹层：暖黑蒙层托着一张纯二维码纸片，纸片下沿用一根诗笺色细线吊着关闭钮，无其他文案。
+   层级需高于自定义 tabBar(z-index:10)；backdrop-filter 老机型不支持时只是不模糊，不影响识别。
+   进出场：蒙层淡入淡出，纸片轻微下落 / 回收（时序与 category 弹层同一套曲线） */
+.qr-mask {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 100;
+  background: rgba(38, 35, 31, .84);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  animation: qr-mask-in .2s ease both;
+}
+.qr-mask.leaving { animation: qr-mask-out .16s ease both; }
+.about-panel {
+  width: 480rpx; max-width: 84vw;
+  display: flex; flex-direction: column; align-items: center;
+  animation: qr-panel-in .26s cubic-bezier(.2, .8, .2, 1) both;
+}
+.qr-mask.leaving .about-panel { animation: qr-panel-out .16s ease-in both; }
+@keyframes qr-mask-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qr-mask-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes qr-panel-in {
+  from { opacity: 0; transform: translateY(-18rpx) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes qr-panel-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-12rpx); }
+}
+/* 纯二维码加一圈白边做成纸片：白底保证长按识别；白底内不加任何装饰线，留足静区 */
+.about-qr-card {
+  width: 100%; padding: 18rpx;
+  background: #fff; border-radius: 16rpx;
+  box-shadow: 0 20rpx 56rpx rgba(0, 0, 0, .35);
+}
+.about-qr { display: block; width: 100%; }
+/* 吊线：紧贴纸片下沿正中垂下，上实下虚，像一根线牵着圆钮 */
+.about-stem {
+  width: 2rpx; height: 52rpx;
+  background: linear-gradient(180deg, rgba(245, 239, 227, .85) 0%, rgba(245, 239, 227, .35) 100%);
+}
+/* 关闭钮：外层 88rpx 是热区（手指够得着），内层 64rpx 才是看得见的圆钮。
+   叉号用两根线画而不用「×」字符：字符粗细、基线随字体漂移，各机型总不居中 */
+.about-close-hit {
+  width: 88rpx; height: 88rpx; margin-top: -12rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.about-close {
+  position: relative; width: 64rpx; height: 64rpx; border-radius: 50%;
+  border: 1rpx solid rgba(245, 239, 227, .75);
+  background: rgba(245, 239, 227, .08);
+  transition: transform .12s ease, background-color .12s ease;
+}
+.about-close::before, .about-close::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 24rpx; height: 2rpx; border-radius: 2rpx; background: var(--card);
+}
+.about-close::before { transform: translate(-50%, -50%) rotate(45deg); }
+.about-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.about-close-hit:active .about-close { background: rgba(245, 239, 227, .22); transform: scale(.92); }

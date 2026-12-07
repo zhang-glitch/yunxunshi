@@ -1,5 +1,11 @@
 App({
-  globalData: {},
+  globalData: {
+    // 公众号二维码弹层：本次打开小程序只在今日页自动弹一次。
+    // 这是内存标志——进程活着（切 tab / 下拉刷新 / 切后台再回）都保持 true，
+    // 只有小程序被杀掉重启（新会话）才随 globalData 重置为 false，重新弹一次。
+    // 不用 storage 持久化：那会变成「装了就再也不弹」，不是用户要的「下次进入再弹」。
+    qrPromptShown: false
+  },
   onLaunch() {
     // 古诗朗读：iOS 真机上系统静音键会强制静音 InnerAudioContext，
     // 必须在 App 启动全局设置 obeyMuteSwitch=false 才能真正绕过。

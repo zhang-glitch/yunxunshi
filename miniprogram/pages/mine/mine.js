@@ -129,9 +129,8 @@ Page({
     nickEditing: false,
     nickDraft: '',
     nickFocus: false,
-    // 公众号二维码弹层：qrLeaving = 正在播退场动画
-    qrModal: false,
-    qrLeaving: false
+    // 公众号二维码弹层：退场动画已下沉到组件，这里只管显示/隐藏状态
+    qrModal: false
   },
 
   async onLoad() {
@@ -293,9 +292,6 @@ Page({
     this.saveNickName();
   },
 
-  /** 阻止二维码弹层内的点击冒泡到遮罩，避免点图片/按钮时误关闭 */
-  noop() {},
-
   /** 保存署名：2~12 字的校验与后端一致，否则超长会被静默截断 */
   async saveNickName() {
     if (this._nickSaving) return;
@@ -360,13 +356,9 @@ Page({
   },
 
   /** 公众号二维码弹层：纯本地展示，无任何请求，备案期也能用 */
-  showQrModal() { this.setData({ qrModal: true, qrLeaving: false }); },
-  /** 先播 160ms 退场动画再卸节点；动画期间重复点按直接忽略 */
-  closeQrModal() {
-    if (!this.data.qrModal || this.data.qrLeaving) return;
-    this.setData({ qrLeaving: true });
-    setTimeout(() => this.setData({ qrModal: false, qrLeaving: false }), 160);
-  },
+  showQrModal() { this.setData({ qrModal: true }); },
+  /** 组件内部已播完退场动画才发 close，这里直接收起即可 */
+  closeQrModal() { this.setData({ qrModal: false }); },
 
   /** 再点「我的」tab：回到顶部 */
   onTabRetap() { wx.pageScrollTo({ scrollTop: 0, duration: 200 }); },

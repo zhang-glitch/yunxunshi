@@ -35,7 +35,8 @@ Page({
     showGestureHint: false,   // 首次进入露一次「轻扫换一首」
     plines: [],
     dailyFixed: cfg.DAILY_POEM_FIXED,
-    swapClass: ''       // 换诗动画：phase-out / phase-in + 方向
+    swapClass: '',      // 换诗动画：phase-out / phase-in + 方向
+    qrModal: false      // 公众号二维码弹层：本次会话首次进入今日页自动弹一次
   },
 
   onLoad() {
@@ -57,6 +58,7 @@ Page({
   },
 
   onShow() {
+    this._maybeShowQr();
     // 从别的页面回来时，若上次换诗动画被打断，别让文字停在半透明
     this._swiped = false;
     if (this.data.swapClass) this.setData({ swapClass: '' });
@@ -100,6 +102,23 @@ Page({
     }
     if (!this.data.poem) { this.loadAll(); return; }
   },
+
+  /**
+   * 公众号二维码：本次打开小程序只自动弹一次。
+   * 标志放 globalData（内存），切 tab / 下拉刷新 / 切后台再回都保持已弹过，
+   * 只有杀掉小程序重启（新会话）才重置。延迟 600ms 是为了让首屏诗句先渲染，
+   * 避免一进来就被弹层盖住、关掉后看到的是还在加载的骨架屏。
+   */
+  _maybeShowQr() {
+    if (!app.globalData) app.globalData = {};
+    if (app.globalData.qrPromptShown) return;
+    app.globalData.qrPromptShown = true;   // 先占位：动画/定时器期间重复 onShow 也不会再弹
+    clearTimeout(this._qrTimer);
+    this._qrTimer = setTimeout(() => this.setData({ qrModal: true }), 600);
+  },
+
+  /** 组件内部已播完退场动画才发 close，这里直接收起 */
+  closeQrModal() { this.setData({ qrModal: false }); },
 
   setDateText() {
     const d = new Date();
@@ -447,8 +466,8 @@ Page({
     }
   },
 
-  onUnload() { tts.stop(); this._cancelSwap(); },
-  onHide() { tts.stop(); this._cancelSwap(); },
+  onUnload() { tts.stop(); clearTimeout(this._qrTimer); this._cancelSwap(); },
+  onHide() { tts.stop(); clearTimeout(this._qrTimer); this._cancelSwap(); },
 
   /** 朗读今日诗（阻止冒泡，不触发进详情） */
   toggleSpeak(e) {

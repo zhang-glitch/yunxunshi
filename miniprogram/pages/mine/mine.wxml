@@ -100,19 +100,7 @@
   <!-- 头像压缩用的隐藏画布：必须挂在页面上且不能 display:none，否则部分机型 draw 不出内容 -->
   <canvas canvas-id="avatarCompress" class="avatar-compress-canvas" />
 
-  <!-- 关于作者弹层：纯二维码纸片 + 一根吊线 + 关闭钮，无其他文案。纸片白底保证微信长按识别。
-       关闭钮外层是 88rpx 热区、内层 64rpx 才是可见圆钮，叉号用两根线画（字符「×」各机型不居中）。
-       关闭时先播 leaving 退场动画，再由 js 卸掉节点 -->
-  <view wx:if="{{qrModal}}" class="qr-mask {{qrLeaving ? 'leaving' : ''}}" catchtouchmove="noop" bindtap="closeQrModal">
-    <view class="about-panel" catchtap="noop">
-      <view class="about-qr-card">
-        <image class="about-qr" src="/images/gzh-qr-code.jpg" mode="widthFix" show-menu-by-longpress="true" />
-      </view>
-      <view class="about-stem"></view>
-      <view class="about-close-hit" bindtap="closeQrModal" aria-role="button" aria-label="关闭">
-        <view class="about-close"></view>
-      </view>
-    </view>
-  </view>
+  <!-- 二维码弹层抽成组件，与今日页首次弹出共用；退场动画在组件内部处理 -->
+  <qr-modal show="{{qrModal}}" bind:close="closeQrModal" />
 </view>
 

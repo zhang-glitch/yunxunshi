@@ -37,6 +37,9 @@ backend/scripts/
 .DS_Store
 Thumbs.db
 
+# --- WorkBuddy 本地工作数据（记忆 / 日志，只在本机，非产品代码）---
+.workbuddy/
+
 # --- 微信开发者工具本地私有配置（真实 AppID）---
 # 工具打开项目时会把真实 AppID 写回 project.config.json，故本地文件不提交；
 # 公开仓只提交 project.config.example.json（占位 touristappid）。

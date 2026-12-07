@@ -17,18 +17,32 @@
       <view wx:else class="avatar cao">诗</view>
     </button>
     <view class="profile-info">
-      <!-- 署名与「修改」拆开：长署名只截断名字，入口始终可见可点 -->
-      <view class="p-line" bindtap="editNickName">
-        <text class="p-name">{{ugcNickName}}</text>
-        <text class="p-edit">修改 ›</text>
+      <!-- 署名就地编辑：只读时就是一行字，点名字（或「修改」）直接变输入框并聚焦。
+           输入框仍用 type=nickname，微信键盘上方的「使用微信昵称」一键填入保留。 -->
+      <view class="p-line">
+        <input
+          wx:if="{{nickEditing}}"
+          class="p-name-input"
+          type="nickname"
+          value="{{nickDraft}}"
+          placeholder="用微信昵称或自己填写"
+          maxlength="12"
+          focus="{{nickFocus}}"
+          confirm-type="done"
+          bindinput="onNickInput"
+          bindconfirm="saveNickName"
+          bindblur="onNickBlur"
+        />
+        <text wx:else class="p-name" bindtap="editNickName">{{ugcNickName}}</text>
+        <text wx:if="{{!nickEditing}}" class="p-edit" bindtap="editNickName">修改 ›</text>
       </view>
-      <view class="p-desc">点头像用微信头像 · 署名可一键带出微信昵称</view>
     </view>
   </view>
 
   <!-- 朝代足迹：紧跟身份卡，作为「我这个人」的阅读画像；按 poemId 去重后铺在时间轴上。
-       只读展示，不可筛选，也不把下面的入口列表往下推太远。 -->
-  <view class="footprint card">
+       只读展示，不可筛选。没有任何留痕时整卡隐藏（hasFootprint 由后端聚合结果算出），
+       不显示空时间轴占位。 -->
+  <view wx:if="{{hasFootprint}}" class="footprint card">
     <dynasty-timeline footprint="{{true}}" items="{{footprintNodes}}" title="朝代足迹" subtitle="{{footprintSub}}" />
   </view>
 
@@ -60,34 +74,43 @@
     </view>
   </view>
 
+  <!-- 关于作者：上行是身份（公众号头像 / 「关于作者」/ 公众号名与自述），
+       一条纸纹线隔开后，下行三行简介原文照排（emoji 保留，单独占一列让三行左对齐）。
+       点开只看二维码。静态二维码 + 微信原生长按识别，不依赖备案域名、不依赖认证、不依赖场景值。 -->
+  <view class="entry-list card">
+    <view class="about-entry" bindtap="showQrModal">
+      <view class="about-head">
+        <image class="about-avatar" src="/images/gzh-avatar.jpg" mode="aspectFill" />
+        <view class="about-info">
+          <view class="about-title">关于作者</view>
+          <view class="about-byline">全栈追逐者・天天折腾 AI 的开发者</view>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+      <view class="about-sep"></view>
+      <view class="about-bio"><text class="about-emoji">📂</text><text class="about-text">公开分享：普通人 AI 提效、开源项目、避坑实测</text></view>
+      <view class="about-bio"><text class="about-emoji">🌱</text><text class="about-text">你能收获：各种 Skill / AI 工具 / 效率工作流</text></view>
+      <view class="about-bio about-slogan"><text class="about-emoji">🌿</text><text class="about-text">AI 时代，少造轮子，一起实打实提效！</text></view>
+    </view>
+  </view>
+
   <!-- 服务状态只在异常时出现：正常时说「服务正常」是给用户添噪音 -->
   <view wx:if="{{serviceOk === false}}" class="service-status off">○ 服务暂不可用，请检查网络</view>
 
   <!-- 头像压缩用的隐藏画布：必须挂在页面上且不能 display:none，否则部分机型 draw 不出内容 -->
   <canvas canvas-id="avatarCompress" class="avatar-compress-canvas" />
 
-  <!-- 署名编辑弹层：微信 input type=nickname 会让键盘上方出现「使用微信昵称」一键填充，
-       这是微信唯一允许拿到微信名的通道（code2Session 不返回昵称）。showModal 的
-       可编辑输入框无法指定 type=nickname，所以必须自定义这层。 -->
-  <view wx:if="{{nickModal}}" class="nick-mask" catchtouchmove="noop" bindtap="closeNickModal">
-    <view class="nick-dialog" catchtap="noop">
-      <view class="nick-title">设置署名</view>
-      <view class="nick-sub">用于你补充的内容展示</view>
-      <input
-        class="nick-input"
-        type="nickname"
-        value="{{nickDraft}}"
-        placeholder="点击后用微信昵称，也可自己填"
-        maxlength="12"
-        bindinput="onNickInput"
-        bindconfirm="saveNickName"
-        confirm-type="done"
-        focus="{{nickFocus}}"
-      />
-      <view class="nick-hint">{{nickError || '2~12 个字'}}</view>
-      <view class="nick-actions">
-        <button class="nick-btn ghost" bindtap="closeNickModal">取消</button>
-        <button class="nick-btn solid" bindtap="saveNickName">保存</button>
+  <!-- 关于作者弹层：纯二维码纸片 + 一根吊线 + 关闭钮，无其他文案。纸片白底保证微信长按识别。
+       关闭钮外层是 88rpx 热区、内层 64rpx 才是可见圆钮，叉号用两根线画（字符「×」各机型不居中）。
+       关闭时先播 leaving 退场动画，再由 js 卸掉节点 -->
+  <view wx:if="{{qrModal}}" class="qr-mask {{qrLeaving ? 'leaving' : ''}}" catchtouchmove="noop" bindtap="closeQrModal">
+    <view class="about-panel" catchtap="noop">
+      <view class="about-qr-card">
+        <image class="about-qr" src="/images/gzh-qr-code.jpg" mode="widthFix" show-menu-by-longpress="true" />
+      </view>
+      <view class="about-stem"></view>
+      <view class="about-close-hit" bindtap="closeQrModal" aria-role="button" aria-label="关闭">
+        <view class="about-close"></view>
       </view>
     </view>
   </view>

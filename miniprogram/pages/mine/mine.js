@@ -8,23 +8,34 @@ const fmt = require('../../utils/format');
     （后端已把朝代名归一到简体并去掉「朝」后缀）。
     不能拿启动镜像本地算：那里浏览记录只取最近 50 条，更早的会漏算。 */
 /**
- * 头像压缩：微信 chooseAvatar 给的是临时原图路径，直接读 base64 入库会让每次启动的
- * bootstrap 都下发 50~150KB（base64 再膨胀 33%）。这里先缩到 200×200（页面实际显示 96rpx），
- * 再按 jpeg quality 编码，结果约 8~15KB。canvas 在某些机型上拿不到节点，
- * 失败时回退「直接读原图」老路径，保证头像功能不会因压缩而失效。
+ * 头像压缩：chooseAvatar 给的是临时原图，直接 base64 入库会让每次启动的 bootstrap
+ * 都下发几十 KB（base64 再膨胀 33%）。这里裁成正方形缩到 200×200 以内再编码，
+ * 结果约 5~15KB，稳定低于后端 60KB 上限。
  *
- * 关键：后端限制 base64 ≤60000 字符。原来只在「回退读原图」路径校验，canvas 压缩成功
- * 路径却直接 resolve——复杂头像 quality 80 仍可能超 60KB，发出去就被后端 400。
- * 现在压缩成功后先校验长度，超限就用更低画质/更小尺寸重压一次，仍超才明确报错。
+ * 2026-12-07 修掉两个导致「头像过大」的参数坑：
+ * 1. canvasToTempFilePath 的 quality 范围是 (0,1]，传 80/50 按官方文档会被当作 1.0，
+ *    等于完全没压缩；wx.compressImage 的 quality 才是 0~100，两个 API 别混用。
+ * 2. destWidth/destHeight 不传时默认 = width × 屏幕像素密度，高分屏 200 会导出 600px，
+ *    体积翻 9 倍。这里显式锁死输出像素。
+ * 仍超限则逐级降档；canvas 不可用时回退 wx.compressImage，保证头像功能不失效。
  */
 const AVATAR_MAX = 60000;
 function compressAvatar(src) {
   return new Promise((resolve, reject) => {
-    const readOriginal = () => {
+    const readFile = (filePath) => {
       wx.getFileSystemManager().readFile({
-        filePath: src, encoding: 'base64',
+        filePath, encoding: 'base64',
         success: (r) => (r.data && r.data.length <= AVATAR_MAX ? resolve(r.data) : reject(new Error('头像过大，请换一张图片'))),
         fail: reject,
+      });
+    };
+    // 注意：这里 quality 是 0~100（wx.compressImage），与上面 canvas 的 0~1 不同
+    const readOriginal = () => {
+      if (!wx.compressImage) return readFile(src);
+      wx.compressImage({
+        src, quality: 50, compressedWidth: 160, compressedHeight: 160,
+        success: (r) => readFile(r.tempFilePath),
+        fail: () => readFile(src),
       });
     };
     wx.getImageInfo({
@@ -34,8 +45,11 @@ function compressAvatar(src) {
         if (!c) return readOriginal();
         // 居中裁成正方形，避免把长方头像拉伸变形
         const s = Math.min(info.width, info.height);
-        // 两档压缩：先 200×200 q80，超限再 160×160 q50。头像显示只有 96rpx，降档肉眼无差。
-        const tries = [{ side: 200, quality: 80 }, { side: 160, quality: 50 }];
+        const tries = [
+          { side: 200, quality: 0.8 },
+          { side: 160, quality: 0.6 },
+          { side: 128, quality: 0.4 }
+        ];
         const attempt = (i) => {
           if (i >= tries.length) return reject(new Error('头像过大，请换一张图片'));
           const { side, quality } = tries[i];
@@ -44,14 +58,15 @@ function compressAvatar(src) {
           c.draw(false, () => {
             wx.canvasToTempFilePath({
               canvasId: 'avatarCompress',
-              width: side, height: side,
+              x: 0, y: 0, width: side, height: side,
+              destWidth: side, destHeight: side,
               fileType: 'jpg', quality,
               success: (r) => {
                 wx.getFileSystemManager().readFile({
                   filePath: r.tempFilePath, encoding: 'base64',
                   success: (d) => {
                     if (d.data && d.data.length <= AVATAR_MAX) return resolve(d.data);
-                    // 压缩后仍超限 → 降档再压；最后一档还超才报错，绝不把超限数据发给后端
+                    // 仍超限 → 降档再压；最后一档还超才报错，绝不把超限数据发给后端
                     attempt(i + 1);
                   },
                   fail: readOriginal,
@@ -85,8 +100,10 @@ function buildFootprint(data) {
   });
   const touched = nodes.filter((n) => n.count > 0).length;
   return {
+    // 没有任何朝代有留痕时整卡隐藏：空时间轴占一屏位置，对用户只是噪音
+    hasFootprint: touched > 0,
     footprintNodes: nodes,
-    footprintSub: touched ? `踏过 ${touched} 朝 · ${total} 首留痕` : '读过的朝代会在这里亮起来'
+    footprintSub: touched ? `踏过 ${touched} 朝 · ${total} 首留痕` : ''
   };
 }
 
@@ -104,14 +121,17 @@ Page({
     myContribCount: 0,
     myFavCount: 0,
     myLikedCount: 0,
-    // 朝代足迹时间轴
+    // 朝代足迹时间轴：默认隐藏，有数据才由 buildFootprint 打开
+    hasFootprint: false,
     footprintNodes: [],
     footprintSub: '',
-    // 署名编辑弹层
-    nickModal: false,
+    // 署名就地编辑：只读态点名字 → 同一行变输入框并聚焦
+    nickEditing: false,
     nickDraft: '',
-    nickError: '',
-    nickFocus: false
+    nickFocus: false,
+    // 公众号二维码弹层：qrLeaving = 正在播退场动画
+    qrModal: false,
+    qrLeaving: false
   },
 
   async onLoad() {
@@ -247,51 +267,60 @@ Page({
   },
 
   /**
-   * 署名编辑：用微信官方 <input type="nickname"> 承载，键盘上方会出现「使用微信昵称」
-   * 一键填充——这是微信唯一允许拿到微信名的通道（code2Session 只给 openid，不给昵称）。
-   * showModal 的可编辑输入框无法指定 type=nickname，所以换成自定义弹层。
-   * 默认随机「诗友XXXX」；改完写后端，换设备保留。
+   * 署名就地编辑：点名字（或「修改」）让这一行直接变成输入框并聚焦。
+   * input 仍用 type=nickname——微信键盘上方的「使用微信昵称」一键填入只在
+   * type=nickname 的输入框聚焦时出现，这是微信唯一允许拿到微信名的通道。
    */
   editNickName() {
+    if (this.data.nickEditing) return;
     this.setData({
-      nickModal: true,
+      nickEditing: true,
       nickDraft: this.data.ugcNickName || '',
-      nickError: '',
       nickFocus: false
     }, () => {
-      // 等弹层挂载完成再聚焦：wx:if 创建的 input 若与弹层同批渲染，直接给 true 可能拿不到焦点。
-      // 聚焦后微信键盘上方才会出现「使用微信昵称」一键填充条。
+      // wx:if 新建的 input 与状态同批渲染时直接给 true 可能拿不到焦点，等挂载完再聚焦
       this.setData({ nickFocus: true });
     });
   },
 
-  /** 弹层里输入框的每次变更：清掉上一次的错误提示，别让红字一直挂着 */
   onNickInput(e) {
-    this.setData({ nickDraft: (e && e.detail && e.detail.value) || '', nickError: '' });
+    this.setData({ nickDraft: (e && e.detail && e.detail.value) || '' });
   },
 
-  closeNickModal() {
-    this.setData({ nickModal: false, nickFocus: false, nickError: '' });
+  /** 失焦即收尾：点空白处、切 tab 都会触发，避免输入框留在页面上不退出 */
+  onNickBlur() {
+    if (!this.data.nickEditing || this._nickSaving) return;
+    this.saveNickName();
   },
 
-  /** 阻止弹层内的点击冒泡到遮罩，避免点输入框/按钮时误关闭 */
+  /** 阻止二维码弹层内的点击冒泡到遮罩，避免点图片/按钮时误关闭 */
   noop() {},
 
   /** 保存署名：2~12 字的校验与后端一致，否则超长会被静默截断 */
   async saveNickName() {
+    if (this._nickSaving) return;
     const name = String(this.data.nickDraft || '').trim();
     const len = Array.from(name).length;
+    const exit = () => this.setData({ nickEditing: false, nickFocus: false });
     if (len < 2 || len > 12) {
-      this.setData({ nickError: '署名需 2~12 个字' });
+      exit();
+      wx.showToast({ title: '署名需 2~12 个字', icon: 'none' });
       return;
     }
+    // 没改动就直接收起，不发请求
+    if (name === this.data.ugcNickName) return exit();
+    this._nickSaving = true;
     try {
       const me = await userdata.updateMe({ nickName: name });
       const saved = ugc.setNickName((me && me.nickName) || name);
-      this.setData({ ugcNickName: saved, nickModal: false, nickFocus: false, nickError: '' });
+      this.setData({ ugcNickName: saved, nickEditing: false, nickFocus: false });
       wx.showToast({ title: '署名已更新', icon: 'none' });
     } catch (e) {
-      this.setData({ nickError: '保存失败：' + fmt.friendlyError(e) });
+      // 失败保留编辑态，用户可直接重试；focus 收起避免键盘反复弹
+      this.setData({ nickFocus: false });
+      wx.showToast({ title: '保存失败：' + fmt.friendlyError(e), icon: 'none', duration: 2500 });
+    } finally {
+      this._nickSaving = false;
     }
   },
 
@@ -309,9 +338,9 @@ Page({
     let ok = false;
     let errorMsg = '';
     try {
-      // 头像会以 base64 存库并在每次启动的 bootstrap 里下发，原图 50~150KB 再膨胀 33%，
-      // 纯属浪费流量。先 canvas 缩到 200×200（显示尺寸只有 96rpx），再 quality 80 编码，
-      // 结果约 8~15KB，肉眼无差；后端上限也同步收紧到 60KB。
+      // 头像以 base64 存库并在每次启动的 bootstrap 里下发，原图 50~150KB 再膨胀 33%，
+      // 纯属浪费流量。compressAvatar 已裁到 200×200 并修正 quality/destWidth（见函数注释），
+      // 结果约 5~15KB，肉眼无差；后端 60KB 上限作为最后一道保险。
       const b64 = await compressAvatar(src);
       const dataUrl = 'data:image/jpeg;base64,' + b64;
       await userdata.updateMe({ avatarUrl: dataUrl });
@@ -328,6 +357,15 @@ Page({
       icon: 'none',
       duration: 2500,
     });
+  },
+
+  /** 公众号二维码弹层：纯本地展示，无任何请求，备案期也能用 */
+  showQrModal() { this.setData({ qrModal: true, qrLeaving: false }); },
+  /** 先播 160ms 退场动画再卸节点；动画期间重复点按直接忽略 */
+  closeQrModal() {
+    if (!this.data.qrModal || this.data.qrLeaving) return;
+    this.setData({ qrLeaving: true });
+    setTimeout(() => this.setData({ qrModal: false, qrLeaving: false }), 160);
   },
 
   /** 再点「我的」tab：回到顶部 */
